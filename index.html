@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>LiaCraft</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="crosshair"></div>
+
+  <div id="joystick">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <div id="look-zone"></div>
+
+  <div id="buttons">
+    <button id="btn-craft" class="hud-btn">⚙</button>
+    <button id="btn-descend" class="hud-btn hidden">▼</button>
+    <button id="btn-fly" class="hud-btn">✈</button>
+    <button id="btn-jump" class="hud-btn big">▲</button>
+  </div>
+
+  <div id="components-row"></div>
+  <div id="hotbar"></div>
+
+  <div id="craft-panel" class="hidden">
+    <div id="craft-header">
+      <span>MESA DE TRABAJO</span>
+      <button id="btn-craft-close" class="hud-btn small">✕</button>
+    </div>
+    <div id="craft-tabs">
+      <button class="tab active" data-tab="crisol">Crisol</button>
+      <button class="tab" data-tab="ensamblaje">Ensamblaje</button>
+      <button class="tab" data-tab="herramientas">Herramientas</button>
+    </div>
+    <div id="craft-list"></div>
+    <div id="craft-inventory"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
