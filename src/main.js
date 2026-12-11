@@ -95,7 +95,7 @@ const electronics = new Electronics(world, cm, () => {
   ui.toast('¡BOOM!');
 });
 
-world.listeners.push((x, y, z) => {
+world.listeners.add((x, y, z) => {
   cm.markDirty(x, z);
   cm.syncMotors();
 });

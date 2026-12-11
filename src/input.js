@@ -151,7 +151,7 @@ export class Input {
       clearTimers();
       if (mouseButton === 0) this.onAction('place');
     });
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   bindKeyboard() {
