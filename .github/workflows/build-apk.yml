@@ -33,6 +33,12 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Generate LiaCraft texture pack
+        run: node tools/gen_texturepack.mjs
+
+      - name: Package texture pack (.mcpack)
+        run: cd texturepack/LiaCraftRP && zip -q -r ../../LiaCraft.mcpack .
+
       - name: Grant execute permission to gradlew
         run: chmod +x android/gradlew
 
@@ -46,8 +52,17 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+      - name: Upload texture pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiaCraft-texture-pack
+          path: LiaCraft.mcpack
+          if-no-files-found: error
+
       - name: Release APK on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            LiaCraft.mcpack

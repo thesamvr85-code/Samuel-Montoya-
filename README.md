@@ -29,6 +29,19 @@ cd android && ./gradlew assembleDebug
 
 El APK se genera en `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+## Texture Pack para Minecraft Bedrock
+
+El paquete de texturas oficial de LiaCraft para el Minecraft original (Bedrock) está en `texturepack/LiaCraftRP/`. Reskins los bloques vanilla con la estética LiaBot: hierba y hojas en verde LiaCraft (`#6ABE30` / `#4A9E2F`, corregidas por el tinte de bioma), tierra, piedra, arena, nieve, madera con veta, cobre en sus 4 estados de oxidación, mineral de cobre, TNT con franjas y letras LIA, vidrio translúcido, bloque de hierba/acero (motor), bloque de diamante en cian energético (pantalla) y bloque de carbón en azul silicona (microchip).
+
+**Instalación**: descarga `LiaCraft.mcpack` (artifact de CI o Release) y ábrelo en el dispositivo; Minecraft lo importa automáticamente. Luego activa el pack en Ajustes → Recursos globales o en los ajustes del mundo.
+
+**Regenerar localmente**:
+
+```bash
+node tools/gen_texturepack.mjs
+cd texturepack/LiaCraftRP && zip -r ../../LiaCraft.mcpack .
+```
+
 ## CI/CD
 
 El workflow `.github/workflows/build-apk.yml` compila automáticamente el APK en cada push a `main` y lo publica como artifact descargable (y como Release en tags `v*`).

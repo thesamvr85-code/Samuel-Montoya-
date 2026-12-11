@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "LiaCraft Textures",
+    "description": "Texturas oficiales de LiaCraft: estilo robot LiaBot low-poly con cian energético, cobre y acero.",
+    "uuid": "e9212fa2-7ff5-410f-bbc2-4d76ad1c77e5",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      16,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "6eb73e81-fff4-42ae-943b-d5d55c9d313e",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

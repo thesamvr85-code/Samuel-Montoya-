@@ -1,0 +1,138 @@
+{
+  "resource_pack_name": "liacraft",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "grass_side": {
+      "textures": "textures/blocks/liacraft/grass_side"
+    },
+    "grass_carried": {
+      "textures": "textures/blocks/liacraft/grass_side"
+    },
+    "dirt": {
+      "textures": [
+        "textures/blocks/liacraft/dirt",
+        "textures/blocks/coarse_dirt"
+      ]
+    },
+    "stone": {
+      "textures": [
+        "textures/blocks/liacraft/stone",
+        "textures/blocks/stone_granite",
+        "textures/blocks/stone_granite_smooth",
+        "textures/blocks/stone_diorite",
+        "textures/blocks/stone_diorite_smooth",
+        "textures/blocks/stone_andesite",
+        "textures/blocks/stone_andesite_smooth"
+      ]
+    },
+    "cobblestone": {
+      "textures": "textures/blocks/liacraft/cobblestone"
+    },
+    "sand": {
+      "textures": [
+        "textures/blocks/liacraft/sand",
+        "textures/blocks/red_sand"
+      ]
+    },
+    "snow": {
+      "textures": "textures/blocks/liacraft/snow"
+    },
+    "gravel": {
+      "textures": "textures/blocks/liacraft/gravel"
+    },
+    "oak_planks": {
+      "textures": "textures/blocks/liacraft/planks_oak"
+    },
+    "planks": {
+      "textures": [
+        "textures/blocks/liacraft/planks_oak",
+        "textures/blocks/planks_spruce",
+        "textures/blocks/planks_birch",
+        "textures/blocks/planks_jungle",
+        "textures/blocks/planks_acacia",
+        "textures/blocks/planks_big_oak"
+      ]
+    },
+    "oak_log_side": {
+      "textures": "textures/blocks/liacraft/log_oak"
+    },
+    "log_side": {
+      "textures": [
+        "textures/blocks/liacraft/log_oak",
+        "textures/blocks/log_spruce",
+        "textures/blocks/log_birch",
+        "textures/blocks/log_jungle"
+      ]
+    },
+    "oak_log_top": {
+      "textures": "textures/blocks/liacraft/log_oak_top"
+    },
+    "log_top": {
+      "textures": [
+        "textures/blocks/liacraft/log_oak_top",
+        "textures/blocks/log_spruce_top",
+        "textures/blocks/log_birch_top",
+        "textures/blocks/log_jungle_top"
+      ]
+    },
+    "oak_leaves": {
+      "textures": [
+        "textures/blocks/liacraft/leaves_oak",
+        "textures/blocks/liacraft/leaves_oak_opaque"
+      ]
+    },
+    "leaves": {
+      "textures": [
+        "textures/blocks/liacraft/leaves_oak",
+        "textures/blocks/leaves_spruce",
+        "textures/blocks/leaves_birch",
+        "textures/blocks/leaves_jungle",
+        "textures/blocks/liacraft/leaves_oak_opaque",
+        "textures/blocks/leaves_spruce_opaque",
+        "textures/blocks/leaves_birch_opaque",
+        "textures/blocks/leaves_jungle_opaque"
+      ]
+    },
+    "copper_ore": {
+      "textures": "textures/blocks/liacraft/copper_ore"
+    },
+    "copper_block": {
+      "textures": "textures/blocks/liacraft/copper_block"
+    },
+    "exposed_copper": {
+      "textures": "textures/blocks/liacraft/exposed_copper"
+    },
+    "weathered_copper": {
+      "textures": "textures/blocks/liacraft/weathered_copper"
+    },
+    "oxidized_copper": {
+      "textures": "textures/blocks/liacraft/oxidized_copper"
+    },
+    "raw_copper_block": {
+      "textures": "textures/blocks/liacraft/raw_copper_block"
+    },
+    "iron_block": {
+      "textures": "textures/blocks/liacraft/iron_block"
+    },
+    "tnt_side": {
+      "textures": "textures/blocks/liacraft/tnt_side"
+    },
+    "tnt_top": {
+      "textures": "textures/blocks/liacraft/tnt_top"
+    },
+    "tnt_bottom": {
+      "textures": "textures/blocks/liacraft/tnt_bottom"
+    },
+    "glass": {
+      "textures": "textures/blocks/liacraft/glass"
+    },
+    "diamond_block": {
+      "textures": "textures/blocks/liacraft/diamond_block"
+    },
+    "coal_block": {
+      "textures": "textures/blocks/liacraft/coal_block"
+    }
+  }
+}
