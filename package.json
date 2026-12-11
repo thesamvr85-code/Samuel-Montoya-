@@ -10,9 +10,9 @@
     "cap:sync": "vite build && cap sync android"
   },
   "dependencies": {
-    "@capacitor/android": "^9.1.1",
-    "@capacitor/cli": "^8.6.3",
-    "@capacitor/core": "^9.1.1",
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "three": "^0.187.0"
   },
   "devDependencies": {
