@@ -127,7 +127,7 @@ export class World {
         const dx = (x - ISLAND_HALF + 0.5) / ISLAND_HALF;
         const dz = (z - ISLAND_HALF + 0.5) / ISLAND_HALF;
         const d = Math.sqrt(dx * dx + dz * dz);
-        const falloff = Math.max(0, Math.min(1, 1 - Math.max(0, d - 0.72) / 0.28));
+        const falloff = Math.max(0, Math.min(1, 1 - Math.max(0, d - 0.52) / 0.34));
         const e = fbm(x * 0.07, z * 0.07);
         const m = fbm(x * 0.032 + 120, z * 0.032 - 87);
         const mountain = Math.max(0, Math.min(1, (m - 0.45) / 0.22));

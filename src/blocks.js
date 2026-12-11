@@ -20,13 +20,13 @@ export const B = {
 };
 
 export const BLOCKS = {
-  [B.GRASS]:     { name: 'Tierra',    color: 0x6d9c3f, solid: true,  drop: 'tierra' },
-  [B.TIERRA]:    { name: 'Tierra',    color: 0x8B5A2B, solid: true,  drop: 'tierra' },
-  [B.PIEDRA]:    { name: 'Piedra',    color: 0x8a8f96, solid: true,  drop: 'piedra' },
-  [B.NIEVE]:     { name: 'Nieve',     color: 0xeef6fb, solid: true,  drop: 'nieve' },
-  [B.ARENA]:     { name: 'Arena',     color: 0xe7d8a8, solid: true,  drop: 'arena' },
+  [B.GRASS]:     { name: 'Tierra',    color: 0x6abe30, solid: true,  drop: 'tierra' },
+  [B.TIERRA]:    { name: 'Tierra',    color: 0x96683a, solid: true,  drop: 'tierra' },
+  [B.PIEDRA]:    { name: 'Piedra',    color: 0x9aa0a8, solid: true,  drop: 'piedra' },
+  [B.NIEVE]:     { name: 'Nieve',     color: 0xf6fcff, solid: true,  drop: 'nieve' },
+  [B.ARENA]:     { name: 'Arena',     color: 0xeadfae, solid: true,  drop: 'arena' },
   [B.MADERA]:    { name: 'Madera',    color: 0xA0522D, solid: true,  drop: 'madera' },
-  [B.HOJA]:      { name: 'Hoja',      color: 0x3f7d2c, solid: true,  drop: null },
+  [B.HOJA]:      { name: 'Hoja',      color: 0x4a9e2f, solid: true,  drop: null },
   [B.MINERAL]:   { name: 'Mineral Cu', color: 0xB87333, solid: true, drop: 'mineral_cobre' },
   [B.VIDRIO]:    { name: 'Vidrio',    color: 0xbfeef5, solid: true,  drop: 'vidrio', transparent: true },
   [B.SILICIO]:   { name: 'Silicio',   color: 0x3c4a63, solid: true,  drop: 'silicio' },
@@ -40,8 +40,8 @@ export const BLOCKS = {
 };
 
 export const ITEM_COLORS = {
-  tierra: 0x8B5A2B,
-  piedra: 0x8a8f96,
+  tierra: 0x96683a,
+  piedra: 0x9aa0a8,
   madera: 0xA0522D,
   cobre: 0xB87333,
   vidrio: 0xbfeef5,
@@ -54,8 +54,8 @@ export const ITEM_COLORS = {
   chip: 0x223344,
   cable: 0xB87333,
   mineral_cobre: 0x9c6527,
-  arena: 0xe7d8a8,
-  nieve: 0xeef6fb
+  arena: 0xeadfae,
+  nieve: 0xf6fcff
 };
 
 export const ITEM_NAMES = {

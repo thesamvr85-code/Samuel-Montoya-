@@ -8,6 +8,7 @@ const SPEED = 5.2;
 const FLY_SPEED = 9;
 const GRAVITY = 24;
 const JUMP_V = 8.6;
+const CAM_DIST = 4.4;
 
 export class Player {
   constructor(world, camera) {
@@ -19,6 +20,8 @@ export class Player {
     this.pitch = -0.15;
     this.onGround = false;
     this.flying = false;
+    this.thirdPerson = true;
+    this.camDist = CAM_DIST;
     this.move = { x: 0, y: 0 };
     this.wantJump = false;
     this.wantDown = false;
@@ -109,10 +112,28 @@ export class Player {
       this.vel.set(0, 0, 0);
     }
 
-    this.camera.position.set(this.pos.x, this.pos.y + EYE, this.pos.z);
+    const eye = this.eyePosition();
+    const dir = this.lookDirection();
+    let dist = this.thirdPerson ? CAM_DIST : 0;
+    if (dist > 0) {
+      const back = dir.clone().negate();
+      const hit = this.world.raycast(eye, back, dist + 0.5);
+      if (hit) {
+        const hc = new THREE.Vector3(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5);
+        const d = eye.distanceTo(hc);
+        dist = Math.max(0.6, Math.min(dist, d - 0.45));
+      }
+    }
+    this.camDist = dist;
+    this.camera.position.copy(eye).addScaledVector(dir, -dist);
+    if (dist > 0) this.camera.position.y += 0.4;
     this.camera.rotation.order = 'YXZ';
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = this.pitch;
+  }
+
+  aimOrigin() {
+    return this.thirdPerson ? this.camera.position.clone() : this.eyePosition();
   }
 
   eyePosition() {

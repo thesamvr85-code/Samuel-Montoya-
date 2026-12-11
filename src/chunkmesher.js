@@ -35,9 +35,9 @@ export class ChunkManager {
     }
     const waterGeo = new THREE.PlaneGeometry(140, 140);
     const waterMat = new THREE.MeshLambertMaterial({
-      color: 0x2a7fbe,
+      color: 0x3f8fe8,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.58,
       flatShading: true
     });
     this.water = new THREE.Mesh(waterGeo, waterMat);

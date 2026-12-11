@@ -7,6 +7,7 @@ import { Input } from './input.js';
 import { UI } from './ui.js';
 import { Crafting } from './crafting.js';
 import { B, BLOCKS, ITEM_TO_BLOCK, ITEM_NAMES } from './blocks.js';
+import { createRobot, updateRobot } from './robot.js';
 
 const fatalEl = document.getElementById('fatal');
 function fatal(msg) {
@@ -18,9 +19,9 @@ window.addEventListener('unhandledrejection', (e) => {
   fatal('Error: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
 });
 
-const SKY = 0x87b5d8;
-const FOG_NEAR = 20;
-const FOG_FAR = 55;
+const SKY = 0x7cc4f2;
+const FOG_NEAR = 25;
+const FOG_FAR = 62;
 const TICK_RATE = 10;
 const REACH = 7;
 
@@ -45,14 +46,41 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
   setTimeout(() => location.reload(), 1500);
 });
 
-const hemi = new THREE.HemisphereLight(0xdfeaff, 0x5a5040, 1.05);
+const hemi = new THREE.HemisphereLight(0xe8f4ff, 0x6b5c42, 1.15);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff2d8, 1.1);
-sun.position.set(60, 90, 30);
+const sun = new THREE.DirectionalLight(0xfff3d9, 1.35);
+sun.position.set(60, 100, 40);
 scene.add(sun);
+
+function createClouds() {
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+  const total = 56;
+  const mesh = new THREE.InstancedMesh(geo, mat, total);
+  mesh.frustumCulled = false;
+  const m = new THREE.Matrix4();
+  let i = 0;
+  for (let c = 0; c < 16 && i < total; c++) {
+    const cx = 50 + (Math.random() - 0.5) * 320;
+    const cz = 50 + (Math.random() - 0.5) * 320;
+    const cy = 56 + Math.random() * 16;
+    const puffs = 3 + Math.floor(Math.random() * 2);
+    for (let p = 0; p < puffs && i < total; p++, i++) {
+      m.makeScale(5 + Math.random() * 6, 1.4, 3.5 + Math.random() * 4);
+      m.setPosition(cx + (Math.random() - 0.5) * 7, cy, cz + (Math.random() - 0.5) * 6);
+      mesh.setMatrixAt(i, m);
+    }
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  scene.add(mesh);
+}
+createClouds();
 
 const world = new World();
 world.generate();
+
+const robot = createRobot();
+scene.add(robot.group);
 
 const cm = new ChunkManager(scene, world);
 cm.syncMotors();
@@ -107,7 +135,7 @@ function toggleFly() {
 }
 
 function doPlace() {
-  const hit = world.raycast(player.eyePosition(), player.lookDirection(), REACH);
+  const hit = world.raycast(player.aimOrigin(), player.lookDirection(), REACH + 4);
   if (!hit) return;
   const blockId = ITEM_TO_BLOCK[selectedItem];
   if (blockId === undefined) return;
@@ -132,7 +160,7 @@ function doPlace() {
 }
 
 function doBreak() {
-  const hit = world.raycast(player.eyePosition(), player.lookDirection(), REACH);
+  const hit = world.raycast(player.aimOrigin(), player.lookDirection(), REACH + 4);
   if (!hit) return;
   const def = BLOCKS[hit.id];
   if (!def) return;
@@ -213,6 +241,7 @@ function loop(now) {
     }
 
     player.update(dt);
+    updateRobot(robot, player, dt);
     cm.update(player.pos.x, player.pos.z);
 
     tickAcc += dt;
