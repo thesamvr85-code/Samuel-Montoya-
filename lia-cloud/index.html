@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>Lía Cloud</title>
+</head>
+<body>
+  <header id="topbar">
+    <div id="brand"><span id="brand-dot"></span>Lía Cloud</div>
+    <div id="mode-switch">
+      <button id="mode-chat" class="mode-btn active">Chat</button>
+      <button id="mode-agent" class="mode-btn">Agente</button>
+    </div>
+    <button id="btn-settings" title="Ajustes">⚙</button>
+  </header>
+
+  <main id="view-chat">
+    <div id="messages"></div>
+    <div id="composer">
+      <textarea id="chat-input" rows="1" placeholder="Escribe tu mensaje..."></textarea>
+      <button id="btn-send" title="Enviar">➤</button>
+    </div>
+  </main>
+
+  <main id="view-agent" class="hidden">
+    <div id="agent-config">
+      <div class="agent-row">
+        <label>Jefe <select id="sel-boss"></select></label>
+        <label>Ejecutor <select id="sel-worker"></select></label>
+      </div>
+      <textarea id="agent-goal" rows="2" placeholder="Meta para el equipo de agentes. Ej: Crea calculadora.js con funciones de conversión de monedas y pruébalas."></textarea>
+      <div class="agent-row">
+        <button id="btn-agent-run" class="primary">▶ Ejecutar</button>
+        <button id="btn-agent-stop" class="danger hidden">■ Detener</button>
+        <span id="agent-status"></span>
+      </div>
+    </div>
+    <div id="agent-tabs">
+      <button class="tab active" data-tab="feed">Actividad</button>
+      <button class="tab" data-tab="files">Archivos</button>
+      <button class="tab" data-tab="console">Consola</button>
+    </div>
+    <section id="tab-feed" class="tab-page"></section>
+    <section id="tab-files" class="tab-page hidden">
+      <div id="files-bar">
+        <button id="btn-ws-clear" class="mini danger-mini">Vaciar</button>
+      </div>
+      <ul id="files-list"></ul>
+      <div id="file-viewer" class="hidden">
+        <div id="file-viewer-head">
+          <span id="file-viewer-name"></span>
+          <span>
+            <button id="btn-file-copy" class="mini">Copiar</button>
+            <button id="btn-file-dl" class="mini">Descargar</button>
+            <button id="btn-file-close" class="mini">✕</button>
+          </span>
+        </div>
+        <pre id="file-viewer-code"></pre>
+      </div>
+    </section>
+    <section id="tab-console" class="tab-page hidden">
+      <pre id="console-view">(sin actividad)</pre>
+    </section>
+  </main>
+
+  <div id="settings-modal" class="hidden">
+    <div id="settings-panel">
+      <div class="settings-head">
+        <h2>Ajustes</h2>
+        <button id="btn-settings-close" class="mini">✕</button>
+      </div>
+      <div id="settings-scroll">
+        <h3>Conectores (API keys)</h3>
+        <p class="hint">Tus claves se guardan solo en este dispositivo (localStorage) y van directas al proveedor.</p>
+        <div id="providers-form"></div>
+        <h3>Modelo de chat</h3>
+        <label class="field">Proveedor
+          <select id="set-chat-provider"></select>
+        </label>
+        <label class="field">Modelo
+          <select id="set-chat-model"></select>
+          <input id="set-chat-model-custom" class="hidden" placeholder="id-del-modelo" />
+        </label>
+        <h3>Equipo agente</h3>
+        <label class="field">Jefe (planifica)
+          <select id="set-boss-provider"></select>
+        </label>
+        <label class="field">
+          <select id="set-boss-model"></select>
+          <input id="set-boss-model-custom" class="hidden" placeholder="id-del-modelo" />
+        </label>
+        <label class="field">Ejecutor (actúa)
+          <select id="set-worker-provider"></select>
+        </label>
+        <label class="field">
+          <select id="set-worker-model"></select>
+          <input id="set-worker-model-custom" class="hidden" placeholder="id-del-modelo" />
+        </label>
+        <h3>Límites</h3>
+        <label class="field">Temperatura (0-2)
+          <input id="set-temperature" type="number" min="0" max="2" step="0.1" />
+        </label>
+        <label class="field">Ciclos máximos del Jefe
+          <input id="set-max-cycles" type="number" min="1" max="40" />
+        </label>
+        <label class="field">Pasos máximos del Ejecutor por ciclo
+          <input id="set-max-steps" type="number" min="1" max="20" />
+        </label>
+        <label class="field">Instrucciones extra para el Jefe
+          <textarea id="set-boss-prompt" rows="2"></textarea>
+        </label>
+        <label class="field">Instrucciones extra para el Ejecutor
+          <textarea id="set-worker-prompt" rows="2"></textarea>
+        </label>
+        <button id="btn-reset" class="danger">Borrar todos los datos</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <div id="fatal" class="hidden"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

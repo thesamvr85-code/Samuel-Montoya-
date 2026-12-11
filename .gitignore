@@ -8,3 +8,11 @@ android/build/
 android/local.properties
 android/capacitor-cordova-android-plugins/
 android/app/src/main/assets/public/
+lia-cloud/node_modules/
+lia-cloud/dist/
+lia-cloud/android/.gradle/
+lia-cloud/android/app/build/
+lia-cloud/android/build/
+lia-cloud/android/local.properties
+lia-cloud/android/capacitor-cordova-android-plugins/
+lia-cloud/android/app/src/main/assets/public/

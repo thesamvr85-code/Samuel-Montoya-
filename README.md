@@ -1,4 +1,10 @@
-# LiaCraft
+# Samuel Montoya — Proyectos
+
+## [Lía Cloud](lia-cloud/README.md)
+
+App de IA multi-modelo (Gemini, Grok, DeepSeek, Qwen, OpenRouter) con chat y **modo agente doble**: un modelo Jefe planifica y un modelo Ejecutor trabaja con herramientas (archivos, sandbox JS, web) hasta cumplir la meta. APK automático con CI.
+
+## LiaCraft
 
 Juego voxel estilo Minecraft con estética low-poly inspirada en el robot LiaBot, optimizado para Android de gama baja. Construido con Three.js + Capacitor.
 
