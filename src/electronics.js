@@ -7,8 +7,8 @@ const CHIP_OFF = 0x223344;
 const SCREEN_ON = 0x00FFFF;
 const SCREEN_OFF = 0x0b3f4a;
 const TNT_FUSE = 0xffffff;
-const REPEAT_ON = 0xc9ff6b;
-const REPEAT_OFF = 0x7a5230;
+const SWITCH_ON = 0x9dff5a;
+const SWITCH_OFF = 0x6b8f4a;
 
 const NEIGHBORS = [
   [1, 0, 0], [-1, 0, 0],
@@ -24,6 +24,7 @@ export class Electronics {
     this.energized = new Set();
     this.fuses = new Map();
     this.prevRepeaters = new Map();
+    this.switchColors = new Map();
     this.tickCount = 0;
   }
 
@@ -56,6 +57,14 @@ export class Electronics {
     for (const tk of world.torches) sources.add(tk);
     for (const [rk, rep] of world.repeaters) {
       if (rep.out) sources.add(rk);
+    }
+    for (const [sk, on] of world.switches) {
+      if (on) sources.add(sk);
+      const want = on ? SWITCH_ON : SWITCH_OFF;
+      if (this.switchColors.get(sk) !== want) {
+        this.switchColors.set(sk, want);
+        this.cm.paint(sk, want);
+      }
     }
 
     for (const s of sources) {

@@ -179,6 +179,14 @@ function toggleFly() {
 function doPlace() {
   const hit = world.raycast(player.aimOrigin(), player.lookDirection(), REACH + 4);
   if (!hit) return;
+  if (hit.id === B.SWITCH) {
+    const k = hit.x + ',' + hit.y + ',' + hit.z;
+    const on = !world.switches.get(k);
+    world.switches.set(k, on);
+    sfx.click();
+    ui.toast('Interruptor: ' + (on ? 'ON ⚡' : 'OFF'));
+    return;
+  }
   const blockId = ITEM_TO_BLOCK[selectedItem];
   if (blockId === undefined) return;
   const x = hit.x + hit.nx;
@@ -310,7 +318,7 @@ function startGame() {
   if (musicOn) music.play().catch(() => {});
   requestAnimationFrame(loop);
   setTimeout(() => ui.toast('Toca la pantalla para pantalla completa'), 800);
-  setTimeout(() => ui.toast('☰ → Materiales ∞ · Tocar = colocar · Mantener = romper'), 3400);
+  setTimeout(() => ui.toast('Coloca un Interruptor y tócalo para dar energía ⚡'), 3400);
 }
 
 document.getElementById('btn-play').addEventListener('click', () => {

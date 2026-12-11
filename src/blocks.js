@@ -16,7 +16,8 @@ export const B = {
   MOTOR: 14,
   PANTALLA: 15,
   REPETIDOR: 16,
-  CHIP: 17
+  CHIP: 17,
+  SWITCH: 18
 };
 
 export const BLOCKS = {
@@ -36,7 +37,8 @@ export const BLOCKS = {
   [B.MOTOR]:     { name: 'Motor',     color: 0x4F4F4F, solid: true,  drop: 'motor', component: 'motor' },
   [B.PANTALLA]:  { name: 'Pantalla',  color: 0x0b3f4a, solid: true,  drop: 'pantalla', component: 'screen', scale: [1, 0.25, 1] },
   [B.REPETIDOR]: { name: 'Repetidor', color: 0x7a5230, solid: true,  drop: 'repetidor', component: 'repeater', scale: [1, 0.3, 1] },
-  [B.CHIP]:      { name: 'Microchip', color: 0x223344, solid: true,  drop: 'chip', component: 'chip', scale: [0.9, 0.2, 0.9] }
+  [B.CHIP]:      { name: 'Microchip', color: 0x223344, solid: true,  drop: 'chip', component: 'chip', scale: [0.9, 0.2, 0.9] },
+  [B.SWITCH]:    { name: 'Interruptor', color: 0x6b8f4a, solid: true, drop: 'interruptor', component: 'switch', scale: [1, 0.3, 1] }
 };
 
 export const ITEM_COLORS = {
@@ -52,6 +54,7 @@ export const ITEM_COLORS = {
   pantalla: 0x00bcd4,
   repetidor: 0x7a5230,
   chip: 0x223344,
+  interruptor: 0x6b8f4a,
   cable: 0xB87333,
   mineral_cobre: 0x9c6527,
   arena: 0xeadfae,
@@ -71,6 +74,7 @@ export const ITEM_NAMES = {
   pantalla: 'Pantalla',
   repetidor: 'Repetidor',
   chip: 'Microchip',
+  interruptor: 'Interruptor',
   cable: 'Cable',
   mineral_cobre: 'Min. Cobre',
   arena: 'Arena',
@@ -78,8 +82,8 @@ export const ITEM_NAMES = {
 };
 
 export const HOTBAR_ITEMS = ['tierra', 'piedra', 'madera', 'cobre', 'vidrio', 'silicio', 'antorcha', 'tnt', 'motor'];
-export const COMPONENT_ITEMS = ['repetidor', 'pantalla', 'chip'];
-export const INFINITE_ITEMS = ['antorcha', 'tnt', 'motor', 'pantalla', 'repetidor', 'chip', 'cable'];
+export const COMPONENT_ITEMS = ['repetidor', 'pantalla', 'chip', 'interruptor'];
+export const INFINITE_ITEMS = ['antorcha', 'tnt', 'motor', 'pantalla', 'repetidor', 'chip', 'cable', 'interruptor'];
 
 export const ITEM_TO_BLOCK = {
   tierra: B.TIERRA,
@@ -93,7 +97,8 @@ export const ITEM_TO_BLOCK = {
   motor: B.MOTOR,
   pantalla: B.PANTALLA,
   repetidor: B.REPETIDOR,
-  chip: B.CHIP
+  chip: B.CHIP,
+  interruptor: B.SWITCH
 };
 
 export const RECIPES = {

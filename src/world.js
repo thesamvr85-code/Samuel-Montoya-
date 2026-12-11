@@ -16,6 +16,7 @@ export class World {
     this.chunks = new Map();
     this.torches = new Set();
     this.repeaters = new Map();
+    this.switches = new Map();
     this.components = new Map();
     this.listeners = new Set();
   }
@@ -69,6 +70,7 @@ export class World {
     this.components.set(k, id);
     if (def.component === 'torch') this.torches.add(k);
     if (def.component === 'repeater') this.repeaters.set(k, { in: false, out: false });
+    if (def.component === 'switch') this.switches.set(k, false);
   }
 
   unregister(id, x, y, z) {
@@ -78,6 +80,7 @@ export class World {
     this.components.delete(k);
     if (def.component === 'torch') this.torches.delete(k);
     if (def.component === 'repeater') this.repeaters.delete(k);
+    if (def.component === 'switch') this.switches.delete(k);
   }
 
   isSolid(x, y, z) {
