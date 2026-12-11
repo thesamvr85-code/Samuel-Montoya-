@@ -1,4 +1,4 @@
-import { HOTBAR_ITEMS, COMPONENT_ITEMS, ITEM_COLORS, ITEM_NAMES, B, BLOCKS, ITEM_TO_BLOCK } from './blocks.js';
+import { HOTBAR_ITEMS, COMPONENT_ITEMS, INFINITE_ITEMS, ITEM_COLORS, ITEM_NAMES } from './blocks.js';
 
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
@@ -9,11 +9,15 @@ export class UI {
     this.compRow = document.getElementById('components-row');
     this.toastEl = document.getElementById('toast');
     this.toastTimer = null;
+    this.dropdown = document.getElementById('dropdown');
     this.handlers = handlers;
     this.slots = [];
     this.compSlots = [];
     this.buildHotbar();
     this.bindButtons();
+    this.flying = false;
+    this.musicOn = true;
+    this.thirdPerson = true;
   }
 
   buildHotbar() {
@@ -66,34 +70,56 @@ export class UI {
   refreshInventory(inv) {
     for (const s of this.slots) {
       const c = s.el.querySelector('.count');
-      c.textContent = inv[s.item] > 0 ? inv[s.item] : '';
+      c.textContent = INFINITE_ITEMS.includes(s.item) ? '∞' : (inv[s.item] > 0 ? inv[s.item] : '');
     }
     for (const s of this.compSlots) {
       const c = s.el.querySelector('.count');
-      c.textContent = inv[s.item] > 0 ? inv[s.item] : '';
+      c.textContent = INFINITE_ITEMS.includes(s.item) ? '∞' : (inv[s.item] > 0 ? inv[s.item] : '');
     }
   }
 
   bindButtons() {
     const jump = document.getElementById('btn-jump');
-    const fly = document.getElementById('btn-fly');
     const descend = document.getElementById('btn-descend');
-    const craft = document.getElementById('btn-craft');
+    const menuBtn = document.getElementById('btn-menu');
     jump.addEventListener('touchstart', (e) => { e.preventDefault(); this.handlers.onJump(true); }, { passive: false });
     jump.addEventListener('touchend', (e) => { e.preventDefault(); this.handlers.onJump(false); }, { passive: false });
     jump.addEventListener('mousedown', () => this.handlers.onJump(true));
     window.addEventListener('mouseup', () => this.handlers.onJump(false));
-    fly.addEventListener('click', () => this.handlers.onToggleFly());
     descend.addEventListener('touchstart', (e) => { e.preventDefault(); this.handlers.onDescend(true); }, { passive: false });
     descend.addEventListener('touchend', (e) => { e.preventDefault(); this.handlers.onDescend(false); }, { passive: false });
     descend.addEventListener('mousedown', () => this.handlers.onDescend(true));
     window.addEventListener('mouseup', () => this.handlers.onDescend(false));
-    craft.addEventListener('click', () => this.handlers.onCraft());
+    menuBtn.addEventListener('click', () => {
+      this.handlers.onMenuClick();
+      this.dropdown.classList.toggle('hidden');
+    });
+    document.getElementById('menu-camera').addEventListener('click', () => this.handlers.onToggleCamera());
+    document.getElementById('menu-fly').addEventListener('click', () => this.handlers.onToggleFly());
+    document.getElementById('menu-music').addEventListener('click', () => this.handlers.onToggleMusic());
+    document.getElementById('menu-craft').addEventListener('click', () => this.handlers.onCraft());
+    document.getElementById('menu-spawn').addEventListener('click', () => this.handlers.onSpawn());
+    document.getElementById('menu-close').addEventListener('click', () => this.dropdown.classList.add('hidden'));
+  }
+
+  closeMenu() {
+    this.dropdown.classList.add('hidden');
   }
 
   setFlyVisible(on) {
     document.getElementById('btn-descend').classList.toggle('hidden', !on);
-    document.getElementById('btn-fly').style.background = on ? 'rgba(0,255,255,0.35)' : 'rgba(15,25,35,0.6)';
+    document.getElementById('menu-fly').textContent = 'Vuelo: ' + (on ? 'ON' : 'OFF');
+    this.flying = on;
+  }
+
+  setCameraLabel(third) {
+    document.getElementById('menu-camera').textContent = 'Cámara: ' + (third ? '3ª persona' : '1ª persona');
+    this.thirdPerson = third;
+  }
+
+  setMusicLabel(on) {
+    document.getElementById('menu-music').textContent = 'Música: ' + (on ? 'ON' : 'OFF');
+    this.musicOn = on;
   }
 
   toast(msg) {
@@ -105,9 +131,5 @@ export class UI {
 
   itemNameOf(itemId) {
     return ITEM_NAMES[itemId] || itemId;
-  }
-
-  blockOfItem(itemId) {
-    return ITEM_TO_BLOCK[itemId];
   }
 }

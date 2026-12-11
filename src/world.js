@@ -159,6 +159,36 @@ export class World {
         }
       }
     }
+    this.flattenZone(38, 58, 62, 78, 8);
+    this.carveRiver();
+  }
+
+  flattenZone(x1, z1, x2, z2, h) {
+    for (let x = x1; x <= x2; x++) {
+      for (let z = z1; z <= z2; z++) {
+        for (let y = h + 1; y < WORLD_HEIGHT; y++) {
+          if (this.get(x, y, z) !== B.AIR) this.set(x, y, z, B.AIR);
+        }
+        for (let y = 1; y < h; y++) {
+          if (this.get(x, y, z) === B.AIR) this.set(x, y, z, B.TIERRA);
+        }
+        this.set(x, h, z, B.GRASS);
+      }
+    }
+  }
+
+  carveRiver() {
+    for (let x = 0; x < ISLAND_SIZE; x++) {
+      const zc = 26 + Math.sin(x * 0.09) * 8 + Math.sin(x * 0.023) * 5;
+      for (let z = Math.floor(zc - 2.4); z <= Math.ceil(zc + 2.4); z++) {
+        if (z < 0 || z >= ISLAND_SIZE) continue;
+        const edge = Math.abs(z - zc);
+        for (let y = 3; y <= 14; y++) {
+          if (this.get(x, y, z) !== B.AIR) this.set(x, y, z, B.AIR);
+        }
+        if (edge <= 1.4) this.set(x, 2, z, B.ARENA);
+      }
+    }
   }
 
   plantTree(x, y, z) {

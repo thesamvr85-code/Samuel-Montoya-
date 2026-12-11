@@ -14,10 +14,10 @@ export class Player {
   constructor(world, camera) {
     this.world = world;
     this.camera = camera;
-    this.pos = new THREE.Vector3(50.5, 40, 50.5);
+    this.pos = new THREE.Vector3(50.5, 40, 68.5);
     this.vel = new THREE.Vector3();
-    this.yaw = Math.PI * 0.25;
-    this.pitch = -0.15;
+    this.yaw = 0;
+    this.pitch = -0.12;
     this.onGround = false;
     this.flying = false;
     this.thirdPerson = true;
@@ -30,8 +30,9 @@ export class Player {
 
   spawn() {
     let y = WORLD_HEIGHT - 1;
-    while (y > 0 && !this.world.isSolid(50, y - 1, 50)) y--;
-    this.pos.set(50.5, y + 0.2, 50.5);
+    while (y > 0 && !this.world.isSolid(50, y - 1, 68)) y--;
+    this.pos.set(50.5, y + 0.2, 68.5);
+    this.vel.set(0, 0, 0);
   }
 
   toggleFly() {

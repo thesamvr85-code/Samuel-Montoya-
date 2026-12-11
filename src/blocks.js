@@ -79,6 +79,7 @@ export const ITEM_NAMES = {
 
 export const HOTBAR_ITEMS = ['tierra', 'piedra', 'madera', 'cobre', 'vidrio', 'silicio', 'antorcha', 'tnt', 'motor'];
 export const COMPONENT_ITEMS = ['repetidor', 'pantalla', 'chip'];
+export const INFINITE_ITEMS = ['antorcha', 'tnt', 'motor', 'pantalla', 'repetidor', 'chip', 'cable'];
 
 export const ITEM_TO_BLOCK = {
   tierra: B.TIERRA,

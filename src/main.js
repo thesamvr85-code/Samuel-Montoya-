@@ -6,8 +6,9 @@ import { Player } from './player.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
 import { Crafting } from './crafting.js';
-import { B, BLOCKS, ITEM_TO_BLOCK, ITEM_NAMES } from './blocks.js';
+import { B, BLOCKS, ITEM_TO_BLOCK, ITEM_NAMES, INFINITE_ITEMS } from './blocks.js';
 import { createRobot, updateRobot } from './robot.js';
+import { Sfx } from './sfx.js';
 
 const fatalEl = document.getElementById('fatal');
 function fatal(msg) {
@@ -37,7 +38,7 @@ try {
   fatal('Tu dispositivo no soporta WebGL. Actualiza Android System WebView.');
   throw e;
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth || 360, window.innerHeight || 640);
 document.getElementById('app').appendChild(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost', (e) => {
@@ -87,6 +88,13 @@ cm.syncMotors();
 
 const player = new Player(world, camera);
 
+const music = new Audio('./sound/liacraft-theme.wav');
+music.loop = true;
+music.volume = 0.3;
+let musicOn = true;
+
+const sfx = new Sfx();
+
 const inventory = {
   tierra: 12,
   piedra: 8,
@@ -111,16 +119,43 @@ let selectedItem = 'tierra';
 const ui = new UI({
   onSelectHotbar: (item) => { selectedItem = item; },
   onSelectComponent: (item) => { selectedItem = item; },
-  onJump: (down) => { player.wantJump = down; },
+  onJump: (down) => {
+    player.wantJump = down;
+    if (down && !player.flying) sfx.jump();
+  },
   onDescend: (down) => { player.wantDown = down; },
   onToggleFly: () => toggleFly(),
-  onCraft: () => crafting.toggle()
+  onToggleCamera: () => {
+    player.thirdPerson = !player.thirdPerson;
+    ui.setCameraLabel(player.thirdPerson);
+    ui.toast(player.thirdPerson ? 'Cámara: 3ª persona' : 'Cámara: 1ª persona');
+    sfx.click();
+  },
+  onToggleMusic: () => {
+    musicOn = !musicOn;
+    ui.setMusicLabel(musicOn);
+    if (musicOn) music.play().catch(() => {});
+    else music.pause();
+  },
+  onSpawn: () => {
+    player.spawn();
+    ui.toast('De vuelta al spawn');
+    ui.closeMenu();
+    sfx.click();
+  },
+  onMenuClick: () => sfx.click(),
+  onCraft: () => {
+    crafting.toggle();
+    ui.closeMenu();
+    sfx.click();
+  }
 });
 
 const crafting = new Crafting(inventory, (m) => ui.toast(m));
 
 const electronics = new Electronics(world, cm, () => {
   ui.toast('¡BOOM!');
+  sfx.explode();
 });
 
 world.listeners.add((x, y, z) => {
@@ -149,11 +184,13 @@ function doPlace() {
   }
   if (world.get(x, y, z) !== B.AIR) return;
   if (BLOCKS[blockId].solid && player.intersectsBlock(x, y, z)) return;
-  if ((inventory[selectedItem] || 0) <= 0) {
+  const infinite = INFINITE_ITEMS.includes(selectedItem);
+  if (!infinite && (inventory[selectedItem] || 0) <= 0) {
     ui.toast('Sin ' + ITEM_NAMES[selectedItem]);
     return;
   }
-  inventory[selectedItem]--;
+  if (!infinite) inventory[selectedItem]--;
+  sfx.place();
   world.set(x, y, z, blockId);
   ui.refreshInventory(inventory);
   if (crafting.isOpen()) crafting.render();
@@ -168,6 +205,7 @@ function doBreak() {
     ui.toast('El lecho de roca es indestructible');
     return;
   }
+  sfx.break();
   world.set(hit.x, hit.y, hit.z, B.AIR);
   if (hit.id === B.MINERAL) {
     inventory.mineral_cobre += 1;
@@ -267,6 +305,7 @@ function loop(now) {
 
 function requestImmersive() {
   try {
+    if (musicOn) music.play().catch(() => {});
     if (document.fullscreenElement) return;
     document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => {
       try { screen.orientation.lock('landscape').catch(() => {}); } catch (err) {}
