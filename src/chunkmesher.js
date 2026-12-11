@@ -126,18 +126,6 @@ export class ChunkManager {
     const byType = new Map();
     if (store) {
       for (const [idx, id] of store) {
-        if (!byType.has(id)) byType.set(id, []);
-        byType.get(id).push(idx);
-      }
-    }
-    const entry = { byType: new Map(), index: new Map() };
-    for (const [id, idxs] of byType) {
-      const def = BLOCKS[id];
-      const mesh = new THREE.InstancedMesh(this.geo, this.matFor(id), idxs.length);
-      mesh.frustumCulled = true;
-      const m = new THREE.Matrix4();
-      const color = new THREE.Color(def.color);
-      idxs.forEach((idx, i) => {
         const y = Math.floor(idx / (CHUNK * CHUNK));
         const rem = idx % (CHUNK * CHUNK);
         const lz = Math.floor(rem / CHUNK);
@@ -145,6 +133,19 @@ export class ChunkManager {
         const wx = cx * CHUNK + lx;
         const wy = y;
         const wz = cz * CHUNK + lz;
+        if (this.isBuried(wx, wy, wz)) continue;
+        if (!byType.has(id)) byType.set(id, []);
+        byType.get(id).push([wx, wy, wz]);
+      }
+    }
+    const entry = { byType: new Map(), index: new Map() };
+    for (const [id, positions] of byType) {
+      const def = BLOCKS[id];
+      const mesh = new THREE.InstancedMesh(this.geo, this.matFor(id), positions.length);
+      mesh.frustumCulled = true;
+      const m = new THREE.Matrix4();
+      const color = new THREE.Color(def.color);
+      positions.forEach(([wx, wy, wz], i) => {
         const sc = def.scale || [1, 1, 1];
         m.makeScale(sc[0], sc[1], sc[2]);
         m.setPosition(wx + 0.5, wy + (sc[1] < 1 ? sc[1] / 2 : 0.5), wz + 0.5);
@@ -158,6 +159,20 @@ export class ChunkManager {
       entry.byType.set(id, mesh);
     }
     this.chunks.set(ck, entry);
+  }
+
+  isBuried(x, y, z) {
+    return this.opaque(x + 1, y, z) && this.opaque(x - 1, y, z) &&
+      this.opaque(x, y + 1, z) && this.opaque(x, y - 1, z) &&
+      this.opaque(x, y, z + 1) && this.opaque(x, y, z - 1);
+  }
+
+  opaque(x, y, z) {
+    if (y < 0) return true;
+    const id = this.world.get(x, y, z);
+    if (id === B.AIR) return false;
+    const def = BLOCKS[id];
+    return def.solid && !def.transparent;
   }
 
   paint(k, colorHex) {

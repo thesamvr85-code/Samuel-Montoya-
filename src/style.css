@@ -263,6 +263,23 @@ html, body {
   padding-top: 8px;
 }
 
+#fatal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 80vw;
+  padding: 14px 18px;
+  background: rgba(30, 8, 8, 0.92);
+  border: 2px solid #ff5555;
+  border-radius: 12px;
+  color: #ffdada;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  z-index: 100;
+}
+
 #toast {
   position: absolute;
   left: 50%;

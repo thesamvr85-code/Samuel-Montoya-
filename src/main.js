@@ -8,6 +8,16 @@ import { UI } from './ui.js';
 import { Crafting } from './crafting.js';
 import { B, BLOCKS, ITEM_TO_BLOCK, ITEM_NAMES } from './blocks.js';
 
+const fatalEl = document.getElementById('fatal');
+function fatal(msg) {
+  fatalEl.textContent = msg;
+  fatalEl.classList.remove('hidden');
+}
+window.addEventListener('error', (e) => fatal('Error: ' + e.message));
+window.addEventListener('unhandledrejection', (e) => {
+  fatal('Error: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+});
+
 const SKY = 0x87b5d8;
 const FOG_NEAR = 20;
 const FOG_FAR = 55;
@@ -19,10 +29,21 @@ scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, FOG_NEAR, FOG_FAR);
 
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 300);
-const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-renderer.setSize(window.innerWidth, window.innerHeight);
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+} catch (e) {
+  fatal('Tu dispositivo no soporta WebGL. Actualiza Android System WebView.');
+  throw e;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(window.innerWidth || 360, window.innerHeight || 640);
 document.getElementById('app').appendChild(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  fatal('La GPU se quedó sin memoria. Reiniciando…');
+  setTimeout(() => location.reload(), 1500);
+});
 
 const hemi = new THREE.HemisphereLight(0xdfeaff, 0x5a5040, 1.05);
 scene.add(hemi);
@@ -159,40 +180,73 @@ const input = new Input({
 
 ui.refreshInventory(inventory);
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+function fit() {
+  const w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 360);
+  const h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 640);
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', () => setTimeout(fit, 250));
+fit();
 
 let last = performance.now();
 let tickAcc = 0;
+let renderBroken = false;
+let frameCount = 0;
 
 function loop(now) {
   requestAnimationFrame(loop);
+  if (renderBroken) return;
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
 
-  const km = input.keyboardMove();
-  if (km.x !== 0 || km.y !== 0) {
-    player.move.x = km.x;
-    player.move.y = km.y;
-  } else if (!input.touchMoving) {
-    player.move.x = 0;
-    player.move.y = 0;
+  try {
+    const km = input.keyboardMove();
+    if (km.x !== 0 || km.y !== 0) {
+      player.move.x = km.x;
+      player.move.y = km.y;
+    } else if (!input.touchMoving) {
+      player.move.x = 0;
+      player.move.y = 0;
+    }
+
+    player.update(dt);
+    cm.update(player.pos.x, player.pos.z);
+
+    tickAcc += dt;
+    while (tickAcc >= 1 / TICK_RATE) {
+      tickAcc -= 1 / TICK_RATE;
+      electronics.tick();
+    }
+    cm.spinMotors(dt);
+
+    frameCount++;
+    if (frameCount % 60 === 0) {
+      const cw = renderer.domElement.clientWidth;
+      const ch = renderer.domElement.clientHeight;
+      if (cw !== window.innerWidth || ch !== window.innerHeight) fit();
+    }
+
+    renderer.render(scene, camera);
+  } catch (e) {
+    renderBroken = true;
+    fatal('Error de render: ' + e.message);
   }
-
-  player.update(dt);
-  cm.update(player.pos.x, player.pos.z);
-
-  tickAcc += dt;
-  while (tickAcc >= 1 / TICK_RATE) {
-    tickAcc -= 1 / TICK_RATE;
-    electronics.tick();
-  }
-  cm.spinMotors(dt);
-
-  renderer.render(scene, camera);
 }
 
+function requestImmersive() {
+  try {
+    if (document.fullscreenElement) return;
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+      try { screen.orientation.lock('landscape').catch(() => {}); } catch (err) {}
+      fit();
+    }).catch(() => {});
+  } catch (e) {}
+}
+window.addEventListener('pointerdown', requestImmersive, { once: true });
+
 requestAnimationFrame(loop);
+setTimeout(() => ui.toast('Toca la pantalla para pantalla completa'), 600);
+setTimeout(() => ui.toast('Tocar = colocar · Mantener = romper'), 3200);
