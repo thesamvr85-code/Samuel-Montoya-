@@ -5,6 +5,67 @@ import { WATER_LEVEL, CHUNK, WORLD_HEIGHT } from './world.js';
 const RENDER_CHUNKS = 3;
 const BUILDS_PER_FRAME = 2;
 
+function makeTexture(kind) {
+  const size = 32;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+  let seed = kind.length * 7919 + size;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return (seed % 1000) / 1000;
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let v = 255;
+      if (kind === 'speckle') v = 255 - rand() * 26;
+      else if (kind === 'blotch') v = 235 - rand() * 42;
+      else if (kind === 'grainV') v = 238 - (x % 4 === 0 ? 26 : 0) - rand() * 14;
+      else if (kind === 'grainH') v = 238 - (y % 4 === 0 ? 26 : 0) - rand() * 14;
+      else if (kind === 'stripes') v = (y % 8 < 3) ? 214 - rand() * 14 : 250 - rand() * 10;
+      else if (kind === 'grid') v = (x % 8 < 1 || y % 8 < 1) ? 215 : 250 - rand() * 10;
+      else if (kind === 'plain') v = 252 - rand() * 6;
+      ctx.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.fillRect(0, 0, size, 1);
+  ctx.fillRect(0, 0, 1, size);
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fillRect(0, size - 1, size, 1);
+  ctx.fillRect(size - 1, 0, 1, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+const TEXTURE_KINDS = {
+  [B.GRASS]: 'speckle',
+  [B.TIERRA]: 'blotch',
+  [B.PIEDRA]: 'blotch',
+  [B.NIEVE]: 'plain',
+  [B.ARENA]: 'speckle',
+  [B.MADERA]: 'grainV',
+  [B.HOJA]: 'speckle',
+  [B.MINERAL]: 'blotch',
+  [B.VIDRIO]: 'plain',
+  [B.SILICIO]: 'grainH',
+  [B.COBRE]: 'grainH',
+  [B.ANTORCHA]: 'speckle',
+  [B.TNT]: 'stripes',
+  [B.MOTOR]: 'blotch',
+  [B.PANTALLA]: 'plain',
+  [B.REPETIDOR]: 'grainV',
+  [B.CHIP]: 'grid'
+};
+
 export class ChunkManager {
   constructor(scene, world) {
     this.scene = scene;
@@ -17,18 +78,21 @@ export class ChunkManager {
     this.geo = new THREE.BoxGeometry(1, 1, 1);
     this.mats = new Map();
     this.motors = new Map();
+    this.renderChunks = RENDER_CHUNKS;
     for (const idStr of Object.keys(BLOCKS)) {
       const id = Number(idStr);
       const def = BLOCKS[id];
+      const tex = makeTexture(TEXTURE_KINDS[id] || 'speckle');
       let mat;
       if (def.component === 'torch') {
-        mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        mat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex });
       } else {
         mat = new THREE.MeshLambertMaterial({
           color: 0xffffff,
+          map: tex,
           flatShading: true,
           transparent: !!def.transparent,
-          opacity: def.transparent ? 0.5 : 1
+          opacity: def.transparent ? 0.55 : 1
         });
       }
       this.mats.set(id, mat);
@@ -57,9 +121,10 @@ export class ChunkManager {
   update(px, pz) {
     const pcx = Math.floor(px / CHUNK);
     const pcz = Math.floor(pz / CHUNK);
+    const R = this.renderChunks;
     const needed = new Set();
-    for (let dx = -RENDER_CHUNKS; dx <= RENDER_CHUNKS; dx++) {
-      for (let dz = -RENDER_CHUNKS; dz <= RENDER_CHUNKS; dz++) {
+    for (let dx = -R; dx <= R; dx++) {
+      for (let dz = -R; dz <= R; dz++) {
         needed.add(this.chunkKey(pcx + dx, pcz + dz));
       }
     }

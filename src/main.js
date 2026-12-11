@@ -6,7 +6,7 @@ import { Player } from './player.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
 import { Crafting } from './crafting.js';
-import { B, BLOCKS, ITEM_TO_BLOCK, ITEM_NAMES, INFINITE_ITEMS } from './blocks.js';
+import { B, BLOCKS, ITEM_TO_BLOCK, ITEM_NAMES, INFINITE_ITEMS, ITEM_COLORS } from './blocks.js';
 import { createRobot, updateRobot } from './robot.js';
 import { Sfx } from './sfx.js';
 
@@ -95,6 +95,8 @@ let musicOn = true;
 
 const sfx = new Sfx();
 
+const unlocked = new Set(INFINITE_ITEMS);
+
 const inventory = {
   tierra: 12,
   piedra: 8,
@@ -143,6 +145,11 @@ const ui = new UI({
     ui.closeMenu();
     sfx.click();
   },
+  onMaterials: () => {
+    document.getElementById('materials-panel').classList.remove('hidden');
+    ui.closeMenu();
+    sfx.click();
+  },
   onMenuClick: () => sfx.click(),
   onCraft: () => {
     crafting.toggle();
@@ -184,7 +191,7 @@ function doPlace() {
   }
   if (world.get(x, y, z) !== B.AIR) return;
   if (BLOCKS[blockId].solid && player.intersectsBlock(x, y, z)) return;
-  const infinite = INFINITE_ITEMS.includes(selectedItem);
+  const infinite = unlocked.has(selectedItem);
   if (!infinite && (inventory[selectedItem] || 0) <= 0) {
     ui.toast('Sin ' + ITEM_NAMES[selectedItem]);
     return;
@@ -244,7 +251,98 @@ const input = new Input({
   }
 });
 
-ui.refreshInventory(inventory);
+ui.refreshInventory(inventory, unlocked);
+
+const QUALITIES = [
+  { name: 'Alta', ratio: 2, chunks: 4, fogFar: 78 },
+  { name: 'Media', ratio: 1.5, chunks: 3, fogFar: 62 },
+  { name: 'Baja', ratio: 1, chunks: 3, fogFar: 48 }
+];
+let qualityIndex = 0;
+
+function applyQuality() {
+  const q = QUALITIES[qualityIndex];
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio));
+  cm.renderChunks = q.chunks;
+  scene.fog.far = q.fogFar;
+  fit();
+  const labels = ['set-quality', 'menu-quality'];
+  labels.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = 'Calidad: ' + q.name;
+  });
+}
+
+const MATERIAL_ITEMS = Object.keys(ITEM_TO_BLOCK);
+const matGrid = document.getElementById('materials-grid');
+MATERIAL_ITEMS.forEach((item) => {
+  const cell = document.createElement('button');
+  cell.className = 'mat-cell';
+  const sw = document.createElement('div');
+  sw.className = 'swatch';
+  sw.style.background = '#' + (ITEM_COLORS[item] || 0xffffff).toString(16).padStart(6, '0');
+  const label = document.createElement('span');
+  label.textContent = ITEM_NAMES[item];
+  cell.appendChild(sw);
+  cell.appendChild(label);
+  cell.addEventListener('click', () => {
+    unlocked.add(item);
+    selectedItem = item;
+    ui.refreshInventory(inventory, unlocked);
+    document.getElementById('materials-panel').classList.add('hidden');
+    ui.toast(item + ' seleccionado (∞)');
+    sfx.click();
+  });
+  matGrid.appendChild(cell);
+});
+document.getElementById('btn-mat-close').addEventListener('click', () => {
+  document.getElementById('materials-panel').classList.add('hidden');
+  sfx.click();
+});
+
+let started = false;
+
+function startGame() {
+  if (started) return;
+  started = true;
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('settings-screen').classList.add('hidden');
+  if (musicOn) music.play().catch(() => {});
+  requestAnimationFrame(loop);
+  setTimeout(() => ui.toast('Toca la pantalla para pantalla completa'), 800);
+  setTimeout(() => ui.toast('☰ → Materiales ∞ · Tocar = colocar · Mantener = romper'), 3400);
+}
+
+document.getElementById('btn-play').addEventListener('click', () => {
+  sfx.click();
+  startGame();
+});
+document.getElementById('btn-settings').addEventListener('click', () => {
+  sfx.click();
+  document.getElementById('settings-screen').classList.remove('hidden');
+});
+document.getElementById('set-back').addEventListener('click', () => {
+  sfx.click();
+  document.getElementById('settings-screen').classList.add('hidden');
+});
+document.getElementById('set-quality').addEventListener('click', () => {
+  sfx.click();
+  qualityIndex = (qualityIndex + 1) % QUALITIES.length;
+  applyQuality();
+});
+document.getElementById('set-camera').addEventListener('click', () => {
+  sfx.click();
+  player.thirdPerson = !player.thirdPerson;
+  ui.setCameraLabel(player.thirdPerson);
+  document.getElementById('set-camera').textContent = 'Cámara: ' + (player.thirdPerson ? '3ª persona' : '1ª persona');
+});
+document.getElementById('set-music').addEventListener('click', () => {
+  musicOn = !musicOn;
+  ui.setMusicLabel(musicOn);
+  document.getElementById('set-music').textContent = 'Música: ' + (musicOn ? 'ON' : 'OFF');
+  if (musicOn && started) music.play().catch(() => {});
+  if (!musicOn) music.pause();
+});
 
 function fit() {
   const w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 360);
@@ -305,7 +403,7 @@ function loop(now) {
 
 function requestImmersive() {
   try {
-    if (musicOn) music.play().catch(() => {});
+    if (musicOn && started) music.play().catch(() => {});
     if (document.fullscreenElement) return;
     document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => {
       try { screen.orientation.lock('landscape').catch(() => {}); } catch (err) {}
@@ -315,6 +413,4 @@ function requestImmersive() {
 }
 window.addEventListener('pointerdown', requestImmersive, { once: true });
 
-requestAnimationFrame(loop);
-setTimeout(() => ui.toast('Toca la pantalla para pantalla completa'), 600);
-setTimeout(() => ui.toast('Tocar = colocar · Mantener = romper'), 3200);
+applyQuality();

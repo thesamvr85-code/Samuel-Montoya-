@@ -67,14 +67,15 @@ export class UI {
     this.handlers.onSelectHotbar(HOTBAR_ITEMS[this.selected]);
   }
 
-  refreshInventory(inv) {
+  refreshInventory(inv, unlimited) {
+    const un = unlimited || new Set(INFINITE_ITEMS);
     for (const s of this.slots) {
       const c = s.el.querySelector('.count');
-      c.textContent = INFINITE_ITEMS.includes(s.item) ? '∞' : (inv[s.item] > 0 ? inv[s.item] : '');
+      c.textContent = un.has(s.item) ? '∞' : (inv[s.item] > 0 ? inv[s.item] : '');
     }
     for (const s of this.compSlots) {
       const c = s.el.querySelector('.count');
-      c.textContent = INFINITE_ITEMS.includes(s.item) ? '∞' : (inv[s.item] > 0 ? inv[s.item] : '');
+      c.textContent = un.has(s.item) ? '∞' : (inv[s.item] > 0 ? inv[s.item] : '');
     }
   }
 
@@ -94,6 +95,7 @@ export class UI {
       this.handlers.onMenuClick();
       this.dropdown.classList.toggle('hidden');
     });
+    document.getElementById('menu-materials').addEventListener('click', () => this.handlers.onMaterials());
     document.getElementById('menu-camera').addEventListener('click', () => this.handlers.onToggleCamera());
     document.getElementById('menu-fly').addEventListener('click', () => this.handlers.onToggleFly());
     document.getElementById('menu-music').addEventListener('click', () => this.handlers.onToggleMusic());

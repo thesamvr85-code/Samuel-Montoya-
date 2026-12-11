@@ -20,6 +20,7 @@
 
   <button id="btn-menu" class="hud-btn mini">☰</button>
   <div id="dropdown" class="hidden">
+    <button class="menu-item" id="menu-materials">Materiales ∞</button>
     <button class="menu-item" id="menu-camera">Cámara: 3ª persona</button>
     <button class="menu-item" id="menu-fly">Vuelo: OFF</button>
     <button class="menu-item" id="menu-music">Música: ON</button>
@@ -52,6 +53,29 @@
 
   <div id="toast"></div>
   <div id="fatal" class="hidden"></div>
+
+  <div id="materials-panel" class="hidden">
+    <div class="panel-head"><span>MATERIALES ∞</span><button id="btn-mat-close" class="hud-btn small">✕</button></div>
+    <div id="materials-grid"></div>
+  </div>
+
+  <div id="start-screen">
+    <h1>LiaCraft</h1>
+    <p class="subtitle">VOXELS · ELECTRÓNICA · LIA-BOT</p>
+    <div class="start-buttons">
+      <button id="btn-play" class="start-btn play">JUGAR</button>
+      <button id="btn-settings" class="start-btn">AJUSTES</button>
+    </div>
+    <p class="start-hint">v1.0 · Isla LiaBot</p>
+  </div>
+
+  <div id="settings-screen" class="hidden">
+    <h2>AJUSTES</h2>
+    <button id="set-quality" class="start-btn">Calidad: Alta</button>
+    <button id="set-camera" class="start-btn">Cámara: 3ª persona</button>
+    <button id="set-music" class="start-btn">Música: ON</button>
+    <button id="set-back" class="start-btn">Volver</button>
+  </div>
 
   <script type="module" src="/src/main.js"></script>
 </body>
