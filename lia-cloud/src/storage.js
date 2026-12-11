@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
     openrouter: { key: '', extra: '' },
     custom: { key: '', base: '' }
   },
+  github: { token: '' },
   model: { provider: 'gemini', id: 'gemini-2.5-flash' },
   boss: { provider: 'gemini', id: 'gemini-2.5-flash' },
   worker: { provider: 'gemini', id: 'gemini-2.5-flash-lite' },

@@ -3,37 +3,57 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
-  <meta name="theme-color" content="#0b0e14" />
+  <meta name="theme-color" content="#070a12" />
   <title>Lía Cloud</title>
 </head>
 <body>
+  <div id="glow-a"></div>
+  <div id="glow-b"></div>
+
   <header id="topbar">
-    <div id="brand"><span id="brand-dot"></span>Lía Cloud</div>
+    <div id="brand"><span id="brand-dot"></span><span>Lía Cloud</span></div>
     <div id="mode-switch">
       <button id="mode-chat" class="mode-btn active">Chat</button>
       <button id="mode-agent" class="mode-btn">Agente</button>
     </div>
-    <button id="btn-settings" title="Ajustes">⚙</button>
+    <button id="btn-settings" class="icon-btn" title="Ajustes">⚙</button>
   </header>
 
   <main id="view-chat">
+    <button id="model-pill">
+      <span id="model-pill-dot" class="pb-dot"></span>
+      <span id="model-pill-label">Gemini · gemini-2.5-flash</span>
+      <span class="chev">▾</span>
+    </button>
     <div id="messages"></div>
     <div id="composer">
-      <textarea id="chat-input" rows="1" placeholder="Escribe tu mensaje..."></textarea>
-      <button id="btn-send" title="Enviar">➤</button>
+      <div id="composer-card">
+        <textarea id="chat-input" rows="1" placeholder="Escribe tu mensaje..."></textarea>
+        <button id="btn-send" title="Enviar">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3.4 20.4 21 12 3.4 3.6l.1 6.5L15 12 3.5 13.9z" fill="currentColor"/></svg>
+        </button>
+      </div>
     </div>
   </main>
 
   <main id="view-agent" class="hidden">
     <div id="agent-config">
-      <div class="agent-row">
-        <label>Jefe <select id="sel-boss"></select></label>
-        <label>Ejecutor <select id="sel-worker"></select></label>
+      <div class="team-row">
+        <button class="team-pill" id="pill-boss">
+          <span class="team-tag boss-tag">Jefe</span>
+          <span id="boss-label">Gemini</span>
+          <span class="chev">▾</span>
+        </button>
+        <button class="team-pill" id="pill-worker">
+          <span class="team-tag worker-tag">Ejecutor</span>
+          <span id="worker-label">Gemini</span>
+          <span class="chev">▾</span>
+        </button>
       </div>
-      <textarea id="agent-goal" rows="2" placeholder="Meta para el equipo de agentes. Ej: Crea calculadora.js con funciones de conversión de monedas y pruébalas."></textarea>
-      <div class="agent-row">
-        <button id="btn-agent-run" class="primary">▶ Ejecutar</button>
-        <button id="btn-agent-stop" class="danger hidden">■ Detener</button>
+      <textarea id="agent-goal" rows="2" placeholder="Meta para el equipo. Ej: Investiga en GitHub cómo funciona un parser JSON, crea uno en JS y pruébalo."></textarea>
+      <div class="run-row">
+        <button id="btn-agent-run" class="primary-btn">▶ Ejecutar</button>
+        <button id="btn-agent-stop" class="danger-btn hidden">■ Detener</button>
         <span id="agent-status"></span>
       </div>
     </div>
@@ -45,60 +65,52 @@
     <section id="tab-feed" class="tab-page"></section>
     <section id="tab-files" class="tab-page hidden">
       <div id="files-bar">
+        <button id="btn-ws-export" class="mini glass-btn">⤓ Exportar ZIP</button>
         <button id="btn-ws-clear" class="mini danger-mini">Vaciar</button>
       </div>
       <ul id="files-list"></ul>
       <div id="file-viewer" class="hidden">
         <div id="file-viewer-head">
           <span id="file-viewer-name"></span>
-          <span>
-            <button id="btn-file-copy" class="mini">Copiar</button>
-            <button id="btn-file-dl" class="mini">Descargar</button>
-            <button id="btn-file-close" class="mini">✕</button>
+          <span class="fv-actions">
+            <button id="btn-file-copy" class="mini glass-btn">Copiar</button>
+            <button id="btn-file-dl" class="mini glass-btn">Descargar</button>
+            <button id="btn-file-close" class="mini glass-btn">✕</button>
           </span>
         </div>
         <pre id="file-viewer-code"></pre>
       </div>
     </section>
     <section id="tab-console" class="tab-page hidden">
-      <pre id="console-view">(sin actividad)</pre>
+      <pre id="console-view" class="glass-card">(sin actividad)</pre>
     </section>
   </main>
 
-  <div id="settings-modal" class="hidden">
-    <div id="settings-panel">
-      <div class="settings-head">
-        <h2>Ajustes</h2>
-        <button id="btn-settings-close" class="mini">✕</button>
+  <div id="picker-modal" class="overlay hidden">
+    <div class="sheet glass-panel" id="picker-panel">
+      <div class="sheet-head">
+        <h2 id="picker-title">Elegir modelo</h2>
+        <button id="picker-close" class="mini glass-btn">✕</button>
       </div>
-      <div id="settings-scroll">
-        <h3>Conectores (API keys)</h3>
-        <p class="hint">Tus claves se guardan solo en este dispositivo (localStorage) y van directas al proveedor.</p>
+      <div class="sheet-scroll" id="picker-list"></div>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="overlay hidden">
+    <div class="sheet glass-panel" id="settings-panel">
+      <div class="sheet-head">
+        <h2>Ajustes</h2>
+        <button id="btn-settings-close" class="mini glass-btn">✕</button>
+      </div>
+      <div class="sheet-scroll" id="settings-scroll">
+        <h3>Conectores · API keys</h3>
+        <p class="hint">Se guardan solo en este dispositivo y van directas al proveedor.</p>
         <div id="providers-form"></div>
-        <h3>Modelo de chat</h3>
-        <label class="field">Proveedor
-          <select id="set-chat-provider"></select>
+        <h3>GitHub</h3>
+        <label class="field">Token (opcional, más peticiones y repos privados)
+          <input id="set-gh-token" type="password" placeholder="ghp_... o ghs_..." autocomplete="off" />
         </label>
-        <label class="field">Modelo
-          <select id="set-chat-model"></select>
-          <input id="set-chat-model-custom" class="hidden" placeholder="id-del-modelo" />
-        </label>
-        <h3>Equipo agente</h3>
-        <label class="field">Jefe (planifica)
-          <select id="set-boss-provider"></select>
-        </label>
-        <label class="field">
-          <select id="set-boss-model"></select>
-          <input id="set-boss-model-custom" class="hidden" placeholder="id-del-modelo" />
-        </label>
-        <label class="field">Ejecutor (actúa)
-          <select id="set-worker-provider"></select>
-        </label>
-        <label class="field">
-          <select id="set-worker-model"></select>
-          <input id="set-worker-model-custom" class="hidden" placeholder="id-del-modelo" />
-        </label>
-        <h3>Límites</h3>
+        <h3>Límites del equipo</h3>
         <label class="field">Temperatura (0-2)
           <input id="set-temperature" type="number" min="0" max="2" step="0.1" />
         </label>
@@ -114,7 +126,7 @@
         <label class="field">Instrucciones extra para el Ejecutor
           <textarea id="set-worker-prompt" rows="2"></textarea>
         </label>
-        <button id="btn-reset" class="danger">Borrar todos los datos</button>
+        <button id="btn-reset" class="danger-btn wide">Borrar todos los datos</button>
       </div>
     </div>
   </div>

@@ -9,13 +9,16 @@ Compatible con: **Google Gemini** (familia Flash), **xAI Grok**, **DeepSeek**, *
 - **Chat**: conversación con el modelo que elijas desde el selector superior, con historial persistente y render de código.
 - **Modo Agente**: escribes UNA meta; el Jefe la divide en órdenes paso a paso, el Ejecutor las cumple con herramientas y el Jefe revisa los resultados hasta marcar la meta como completada.
 - **Herramientas del Ejecutor**:
-  - `write_file` / `read_file` / `list_files`: espacio de trabajo virtual persistente.
+  - `write_file` / `read_file` / `list_files`: espacio de trabajo virtual persistente con exportación a ZIP.
   - `run_js`: ejecución de JavaScript en sandbox (Web Worker aislado, timeout de 10 s, logs capturados).
-  - `http_get`: descarga de páginas web (con fallbacks anti-CORS).
+  - `web_search`: búsqueda web (DuckDuckGo) con fallbacks anti-CORS.
+  - `http_get`: descarga de páginas completas con extracción de texto limpio y enlaces.
+  - `github_search` / `github_read` / `github_tree`: buscar repositorios, leer archivos y explorar la estructura de cualquier repo público (token opcional en Ajustes para más peticiones y repos privados).
   - `finish`: termina la orden con un resumen.
 - **Panel de actividad**: ves cada orden del Jefe (cian), cada acción del Ejecutor (naranja) y los resultados (gris) en tiempo real.
 - **Archivos**: explorador con visor, copiar y descargar; consola integrada.
-- **Ajustes**: API keys por proveedor (guardadas solo en tu dispositivo), selección de modelo para chat/Jefe/Ejecutor, modelos extra, temperatura, límites de ciclos e instrucciones personalizables para cada rol.
+- **Interfaz glass**: tarjetas y botones cristalinos con blur, bordes suaves, selector de modelo tipo pill (chat, Jefe y Ejecutor) y animaciones sutiles.
+- **Ajustes**: API keys por proveedor (guardadas solo en tu dispositivo), token de GitHub, temperatura, límites de ciclos e instrucciones personalizables para cada rol. Los modelos se eligen desde el selector de la cabecera.
 
 ## Seguridad y privacidad
 

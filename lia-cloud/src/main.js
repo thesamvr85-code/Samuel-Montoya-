@@ -1,6 +1,6 @@
-import { loadSettings, saveSettings, resetSettings, DEFAULT_SETTINGS } from './storage.js';
+import { loadSettings, saveSettings, resetSettings } from './storage.js';
 import { PROVIDERS, chatCompletion, isReady, ProviderError } from './providers.js';
-import { Workspace, truncate } from './workspace.js';
+import { Workspace, truncate, exportZip } from './workspace.js';
 import { Agent } from './agent.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,6 +12,7 @@ let chatBusy = false;
 let agentBusy = false;
 let stopFlag = false;
 let activeFile = null;
+let pickerTarget = 'model';
 let chatMessages = loadChat();
 
 function loadChat() {
@@ -67,79 +68,98 @@ function extraModels(providerId) {
   return extra.split(',').map(s => s.trim()).filter(Boolean);
 }
 
-function modelOptions(providerId, selectedId) {
-  const p = PROVIDERS[providerId];
-  const ids = [...p.models, ...extraModels(providerId)];
-  if (selectedId && !ids.includes(selectedId)) ids.push(selectedId);
-  return ids;
+function refreshModelPill() {
+  const sel = settings.model;
+  const ready = isReady(settings, sel);
+  $('model-pill-dot').classList.toggle('on', ready);
+  $('model-pill-label').textContent = PROVIDERS[sel.provider].label.split(' ')[0] + ' · ' + sel.id;
 }
 
-function fillProviderSelect(sel, current) {
-  sel.innerHTML = '';
-  for (const [id, p] of Object.entries(PROVIDERS)) {
-    const opt = document.createElement('option');
-    opt.value = id;
-    opt.textContent = p.label;
-    sel.appendChild(opt);
-  }
-  sel.value = current;
-}
-
-function fillModelSelect(sel, providerId, currentId) {
-  sel.innerHTML = '';
-  for (const id of modelOptions(providerId, currentId)) {
-    const opt = document.createElement('option');
-    opt.value = id;
-    opt.textContent = id;
-    sel.appendChild(opt);
-  }
-  sel.value = currentId || modelOptions(providerId, currentId)[0];
-}
-
-function syncCustomInput(customEl, providerId, currentId) {
-  const known = PROVIDERS[providerId].models.includes(currentId);
-  const isCustom = PROVIDERS[providerId].customModel && (!currentId || !known);
-  customEl.classList.toggle('hidden', !isCustom);
-  if (isCustom) customEl.value = currentId || '';
-}
-
-function wireRole(providerEl, modelEl, customEl, key, agentSelect) {
-  fillProviderSelect(providerEl, settings[key].provider);
-  fillModelSelect(modelEl, settings[key].provider, settings[key].id);
-  syncCustomInput(customEl, settings[key].provider, settings[key].id);
-  providerEl.addEventListener('change', () => {
-    settings[key] = { provider: providerEl.value, id: modelOptions(providerEl.value, null)[0] };
-    fillModelSelect(modelEl, providerEl.value, settings[key].id);
-    syncCustomInput(customEl, providerEl.value, settings[key].id);
-    saveSettings(settings);
-    if (agentSelect) refreshAgentSelects();
-    refreshReady();
-  });
-  modelEl.addEventListener('change', () => {
-    customEl.classList.add('hidden');
-    settings[key].id = modelEl.value;
-    saveSettings(settings);
-    if (agentSelect) refreshAgentSelects();
-  });
-  customEl.addEventListener('change', () => {
-    const v = customEl.value.trim();
-    if (v) {
-      settings[key].id = v;
-      saveSettings(settings);
-      if (agentSelect) refreshAgentSelects();
+function refreshTeamPills() {
+  for (const key of ['boss', 'worker']) {
+    const sel = settings[key];
+    const pill = $(key === 'boss' ? 'pill-boss' : 'pill-worker');
+    const labelEl = pill.querySelector('span:not(.team-tag):not(.chev)');
+    const ready = isReady(settings, sel);
+    labelEl.textContent = (ready ? '' : '⚠ ') + PROVIDERS[sel.provider].label.split(' ')[0] + ' · ' + sel.id;
+    let dot = pill.querySelector('.pb-dot');
+    if (!dot) {
+      dot = document.createElement('span');
+      dot.className = 'pb-dot';
+      pill.insertBefore(dot, pill.firstChild);
     }
-  });
+    dot.classList.toggle('on', ready);
+  }
 }
 
-function refreshAgentSelects() {
-  for (const [sel, key] of [[$('sel-boss'), 'boss'], [$('sel-worker'), 'worker']]) {
-    const conf = settings[key];
-    const ready = isReady(settings, conf);
-    sel.textContent = '';
-    const opt = document.createElement('option');
-    opt.value = conf.provider + '/' + conf.id;
-    opt.textContent = (ready ? '' : '⚠ ') + PROVIDERS[conf.provider].label + ' · ' + conf.id;
-    sel.appendChild(opt);
+function openPicker(target) {
+  pickerTarget = target;
+  $('picker-title').textContent = target === 'model' ? 'Modelo de chat' : target === 'boss' ? 'Modelo Jefe (planifica)' : 'Modelo Ejecutor (actúa)';
+  renderPicker();
+  $('picker-modal').classList.remove('hidden');
+}
+
+function closePicker() {
+  $('picker-modal').classList.add('hidden');
+}
+
+function renderPicker() {
+  const current = settings[pickerTarget];
+  const list = $('picker-list');
+  list.innerHTML = '';
+  for (const [pid, p] of Object.entries(PROVIDERS)) {
+    const group = document.createElement('div');
+    group.className = 'picker-group';
+    const head = document.createElement('div');
+    head.className = 'picker-provider';
+    const dot = document.createElement('span');
+    dot.className = 'pb-dot' + ((settings.providers[pid] || {}).key ? ' on' : '');
+    const name = document.createElement('span');
+    name.textContent = p.label;
+    head.appendChild(dot);
+    head.appendChild(name);
+    group.appendChild(head);
+    const models = document.createElement('div');
+    models.className = 'picker-models';
+    const ids = [...p.models, ...extraModels(pid)];
+    for (const id of ids) {
+      const btn = document.createElement('button');
+      btn.className = 'picker-model' + (current.provider === pid && current.id === id ? ' current' : '');
+      btn.textContent = id;
+      btn.addEventListener('click', () => {
+        settings[pickerTarget] = { provider: pid, id };
+        saveSettings(settings);
+        refreshModelPill();
+        refreshTeamPills();
+        closePicker();
+      });
+      models.appendChild(btn);
+    }
+    const customRow = document.createElement('div');
+    customRow.className = 'picker-custom';
+    const input = document.createElement('input');
+    input.placeholder = 'otro modelo (' + pid + ')';
+    input.autocomplete = 'off';
+    const btn = document.createElement('button');
+    btn.className = 'mini glass-btn';
+    btn.textContent = 'Usar';
+    btn.addEventListener('click', () => {
+      const v = input.value.trim();
+      if (!v) return;
+      if (!extraModels(pid).includes(v)) {
+        settings.providers[pid].extra = ((settings.providers[pid].extra || '') + ', ' + v).replace(/^, /, '');
+      }
+      settings[pickerTarget] = { provider: pid, id: v };
+      saveSettings(settings);
+      refreshModelPill();
+      refreshTeamPills();
+      closePicker();
+    });
+    customRow.appendChild(input);
+    customRow.appendChild(btn);
+    models.appendChild(customRow);
+    group.appendChild(models);
+    list.appendChild(group);
   }
 }
 
@@ -154,7 +174,6 @@ function buildProvidersForm() {
     head.className = 'pb-head';
     const dot = document.createElement('span');
     dot.className = 'pb-dot' + (conf.key ? ' on' : '');
-    dot.dataset.provider = id;
     const name = document.createElement('span');
     name.textContent = p.label;
     head.appendChild(dot);
@@ -170,7 +189,8 @@ function buildProvidersForm() {
         conf.key = keyInput.value.trim();
         saveSettings(settings);
         dot.classList.toggle('on', !!conf.key);
-        refreshAgentSelects();
+        refreshModelPill();
+        refreshTeamPills();
         refreshReady();
       });
       block.appendChild(keyInput);
@@ -181,7 +201,6 @@ function buildProvidersForm() {
       extra.addEventListener('change', () => {
         conf.extra = extra.value.trim();
         saveSettings(settings);
-        rebuildRoleSelects();
       });
       block.appendChild(extra);
     } else {
@@ -203,7 +222,8 @@ function buildProvidersForm() {
         conf.key = keyInput.value.trim();
         saveSettings(settings);
         dot.classList.toggle('on', !!conf.key);
-        refreshAgentSelects();
+        refreshModelPill();
+        refreshTeamPills();
         refreshReady();
       });
       block.appendChild(keyInput);
@@ -212,56 +232,10 @@ function buildProvidersForm() {
   }
 }
 
-function rebuildRoleSelects() {
-  wireRoleStatic();
-}
-
-function wireRoleStatic() {
-  const defs = [
-    [$('set-chat-provider'), $('set-chat-model'), $('set-chat-model-custom'), 'model'],
-    [$('set-boss-provider'), $('set-boss-model'), $('set-boss-model-custom'), 'boss'],
-    [$('set-worker-provider'), $('set-worker-model'), $('set-worker-model-custom'), 'worker']
-  ];
-  for (const [p, m, c, key] of defs) {
-    p.onchange = null;
-    m.onchange = null;
-    c.onchange = null;
-    p.value = settings[key].provider;
-    fillModelSelect(m, settings[key].provider, settings[key].id);
-    syncCustomInput(c, settings[key].provider, settings[key].id);
-    p.addEventListener('change', () => {
-      settings[key] = { provider: p.value, id: modelOptions(p.value, null)[0] };
-      fillModelSelect(m, p.value, settings[key].id);
-      syncCustomInput(c, p.value, settings[key].id);
-      saveSettings(settings);
-      refreshAgentSelects();
-      refreshReady();
-    });
-    m.addEventListener('change', () => {
-      c.classList.add('hidden');
-      settings[key].id = m.value;
-      saveSettings(settings);
-      refreshAgentSelects();
-    });
-    c.addEventListener('change', () => {
-      const v = c.value.trim();
-      if (v) {
-        settings[key].id = v;
-        saveSettings(settings);
-        refreshAgentSelects();
-      }
-    });
-  }
-}
-
 function refreshReady() {
   const ok = isReady(settings, settings.model);
   $('btn-send').disabled = !ok;
-  if (!ok) {
-    $('chat-input').placeholder = 'Configura una API key en ⚙ Ajustes para empezar';
-  } else {
-    $('chat-input').placeholder = 'Escribe tu mensaje...';
-  }
+  $('chat-input').placeholder = ok ? 'Escribe tu mensaje...' : 'Configura una API key en ⚙ Ajustes';
 }
 
 function addMessage(role, text, providerLabel) {
@@ -313,6 +287,7 @@ async function sendChat() {
     return;
   }
   input.value = '';
+  input.style.height = 'auto';
   addMessage('user', text);
   chatBusy = true;
   $('btn-send').disabled = true;
@@ -325,7 +300,7 @@ async function sendChat() {
     const reply = await chatCompletion(settings, settings.model, msgs);
     waiting.remove();
     chatMessages.pop();
-    addMessage('assistant', reply, PROVIDERS[settings.model.provider].label + ' · ' + settings.model.id);
+    addMessage('assistant', reply, PROVIDERS[settings.model.provider].label.split(' ')[0] + ' · ' + settings.model.id);
   } catch (e) {
     waiting.remove();
     chatMessages.pop();
@@ -347,7 +322,6 @@ function feedCard(cls, headText, bodyText, mono) {
   card.appendChild(head);
   const body = document.createElement('div');
   if (mono) {
-    card.classList.add('result');
     body.textContent = bodyText;
   } else {
     body.innerHTML = renderMarkdown(bodyText);
@@ -360,11 +334,15 @@ function feedCard(cls, headText, bodyText, mono) {
 
 function describeAction(action) {
   const a = action.args || {};
-  if (action.tool === 'write_file') return 'write_file → ' + a.path + ' (' + String(a.content || '').length + ' chars)';
+  if (action.tool === 'write_file') return 'write_file → ' + a.path + ' (' + String(a.content || '').length + ' caracteres)';
   if (action.tool === 'read_file') return 'read_file → ' + a.path;
   if (action.tool === 'list_files') return 'list_files';
   if (action.tool === 'run_js') return 'run_js:\n' + truncate(String(a.code || ''), 400);
+  if (action.tool === 'web_search') return 'web_search → "' + a.query + '"';
   if (action.tool === 'http_get') return 'http_get → ' + a.url;
+  if (action.tool === 'github_search') return 'github_search → "' + a.query + '"';
+  if (action.tool === 'github_read') return 'github_read → ' + a.repo + '/' + a.path;
+  if (action.tool === 'github_tree') return 'github_tree → ' + a.repo;
   if (action.tool === 'finish') return 'finish: ' + (a.summary || '');
   return action.tool + ' ' + truncate(JSON.stringify(a), 200);
 }
@@ -420,7 +398,7 @@ async function runAgent() {
         feedCard('status', 'detenido', 'El equipo fue detenido.');
         setAgentStatus('Detenido');
       } else if (ev.type === 'max-cycles') {
-        feedCard('err', 'LÍMITE DE CICLOS', 'Se alcanzó el máximo de ' + ev.maxCycles + ' ciclos sin marcar la meta como completada. Puedes aumentar el límite en Ajustes o refinar la meta.');
+        feedCard('err', 'LÍMITE DE CICLOS', 'Se alcanzó el máximo de ' + ev.maxCycles + ' ciclos sin marcar la meta como completada. Aumenta el límite en Ajustes o refina la meta.');
         setAgentStatus('Límite alcanzado');
       } else if (ev.type === 'error') {
         feedCard('err', 'ERROR', ev.message);
@@ -477,11 +455,10 @@ function openFile(path) {
   $('file-viewer-code').textContent = workspace.getFile(path) || '';
 }
 
-function downloadFile(path, content) {
-  const blob = new Blob([content], { type: 'text/plain' });
+function downloadBlob(name, blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = path.split('/').pop() || 'archivo.txt';
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -495,12 +472,12 @@ function switchTab(tab) {
   $('tab-feed').classList.toggle('hidden', tab !== 'feed');
   $('tab-files').classList.toggle('hidden', tab !== 'files');
   $('tab-console').classList.toggle('hidden', tab !== 'console');
-  if (tab === 'files') refreshWorkspaceUI();
-  if (tab === 'console') refreshWorkspaceUI();
+  if (tab === 'files' || tab === 'console') refreshWorkspaceUI();
 }
 
 function setMode(next) {
   mode = next;
+  void mode;
   $('mode-chat').classList.toggle('active', next === 'chat');
   $('mode-agent').classList.toggle('active', next === 'agent');
   $('view-chat').classList.toggle('hidden', next !== 'chat');
@@ -509,7 +486,7 @@ function setMode(next) {
 
 function openSettings() {
   buildProvidersForm();
-  wireRoleStatic();
+  $('set-gh-token').value = (settings.github || {}).token || '';
   $('set-temperature').value = settings.temperature;
   $('set-max-cycles').value = settings.maxCycles;
   $('set-max-steps').value = settings.maxWorkerSteps;
@@ -527,9 +504,10 @@ function closeSettings() {
   if (!isNaN(s)) settings.maxWorkerSteps = Math.min(20, Math.max(1, s));
   settings.bossPrompt = $('set-boss-prompt').value.trim();
   settings.workerPrompt = $('set-worker-prompt').value.trim();
+  settings.github = { token: $('set-gh-token').value.trim() };
   saveSettings(settings);
   $('settings-modal').classList.add('hidden');
-  refreshAgentSelects();
+  refreshTeamPills();
   refreshReady();
 }
 
@@ -541,12 +519,24 @@ function wire() {
   $('settings-modal').addEventListener('click', (e) => {
     if (e.target === $('settings-modal')) closeSettings();
   });
+  $('model-pill').addEventListener('click', () => openPicker('model'));
+  $('pill-boss').addEventListener('click', () => openPicker('boss'));
+  $('pill-worker').addEventListener('click', () => openPicker('worker'));
+  $('picker-close').addEventListener('click', closePicker);
+  $('picker-modal').addEventListener('click', (e) => {
+    if (e.target === $('picker-modal')) closePicker();
+  });
   $('btn-send').addEventListener('click', sendChat);
   $('chat-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendChat();
     }
+  });
+  $('chat-input').addEventListener('input', () => {
+    const el = $('chat-input');
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
   });
   $('btn-agent-run').addEventListener('click', runAgent);
   $('btn-agent-stop').addEventListener('click', () => { stopFlag = true; });
@@ -559,12 +549,21 @@ function wire() {
       refreshWorkspaceUI();
     }
   });
+  $('btn-ws-export').addEventListener('click', () => {
+    const blob = exportZip(workspace);
+    if (!blob) {
+      toast('No hay archivos para exportar');
+      return;
+    }
+    downloadBlob('lia-cloud-workspace.zip', blob);
+  });
   $('btn-file-close').addEventListener('click', () => {
     $('file-viewer').classList.add('hidden');
     activeFile = null;
   });
   $('btn-file-dl').addEventListener('click', () => {
-    if (activeFile) downloadFile(activeFile, workspace.getFile(activeFile) || '');
+    if (!activeFile) return;
+    downloadBlob(activeFile.split('/').pop() || 'archivo.txt', new Blob([workspace.getFile(activeFile) || ''], { type: 'text/plain' }));
   });
   $('btn-file-copy').addEventListener('click', async () => {
     if (!activeFile) return;
@@ -583,22 +582,19 @@ function wire() {
     location.reload();
   });
   workspace.onChange(refreshWorkspaceUI);
-  window.addEventListener('unhandledrejection', (e) => {
-    console.error(e.reason);
-  });
 }
 
 function boot() {
   const fatal = $('fatal');
   try {
     wire();
-    wireRoleStatic();
-    refreshAgentSelects();
+    refreshModelPill();
+    refreshTeamPills();
     refreshWorkspaceUI();
     renderChatHistory();
     refreshReady();
     if (!chatMessages.length) {
-      addMessage('assistant', '¡Hola! Soy Lía Cloud. Configura tus API keys en ⚙ Ajustes (Gemini, Grok, DeepSeek, Qwen u OpenRouter) y empieza a chatear.\n\nEn el modo **Agente** pones una meta y dos modelos trabajan solos: el Jefe planifica y el Ejecutor crea archivos, ejecuta JavaScript y consulta la web hasta cumplirla.');
+      addMessage('assistant', '¡Hola! Soy **Lía Cloud**.\n\n1. Toca el selector de arriba y elige tu modelo.\n2. Si aún no tienes clave, abre ⚙ Ajustes y pega tu API key (Gemini tiene nivel gratuito).\n3. En el modo **Agente**, el Jefe planifica y el Ejecutor trabaja solo: crea archivos, ejecuta JavaScript, busca en la web y lee repos de GitHub hasta cumplir tu meta.');
     }
   } catch (e) {
     fatal.textContent = 'Error al iniciar Lía Cloud:\n' + (e && e.stack || e);
@@ -606,9 +602,6 @@ function boot() {
   }
 }
 
-window.addEventListener('error', (e) => {
-  const fatal = $('fatal');
-  if (fatal && !fatal.classList.contains('hidden')) return;
-});
+window.addEventListener('error', () => {});
 
 boot();
