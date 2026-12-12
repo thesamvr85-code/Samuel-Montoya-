@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>MiniCraft — Etapa 2</title>
+  <title>MiniCraft — Etapa 3</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -11,30 +11,37 @@
 
   <div id="hud">
     <div id="crosshair"></div>
-    <div id="clockbox"><span id="timer">06:00</span><span id="goal"></span></div>
-    <div id="hearts"></div>
+    <div id="break-wrap"><div id="break-bar"></div></div>
+    <div id="clockbox"><span id="timer">06:00</span></div>
+    <div id="vitals"><div id="hearts"></div><div id="hunger"></div></div>
     <div id="stats">🪓 <span id="stat-broken">0</span> · 🧱 <span id="stat-placed">0</span></div>
     <div id="joy-zone"></div>
     <div id="look-zone"></div>
     <div id="joy-base"><div id="joy-knob"></div></div>
     <button id="btn-jump">SALTAR</button>
+    <button id="btn-craft">🛠️</button>
     <div id="hotbar"></div>
   </div>
 
   <div id="hurt"></div>
 
-  <div id="start" class="overlay">
-    <h1>MINICRAFT</h1>
-    <h2>Etapa 2 de 6 — Un Día en la Isla</h2>
-    <p class="tip">Un día completo dura 10 minutos: sol de día, estrellas de noche.<br/>Cuidado con las caídas: más de 3 bloques te quitan corazones.<br/><br/>Joystick para moverte · desliza para mirar · toca para colocar · mantén para romper.</p>
-    <button id="btn-play" class="btn">JUGAR</button>
+  <div id="craft-panel" class="panel">
+    <h2>🛠️ Fabricación</h2>
+    <div id="craft-list"></div>
+    <button id="craft-close" class="btn ghost">Cerrar</button>
   </div>
 
-  <div id="win" class="overlay" style="display:none">
-    <h1>🌅 ¡DÍA COMPLETO SUPERADO!</h1>
-    <p id="win-stats"></p>
-    <button id="btn-continue" class="btn">SEGUIR JUGANDO</button>
-    <button id="btn-menu" class="btn ghost">VOLVER AL MENÚ</button>
+  <div id="furnace-panel" class="panel">
+    <h2>🔥 Horno</h2>
+    <div id="furnace-list"></div>
+    <button id="furnace-close" class="btn ghost">Cerrar</button>
+  </div>
+
+  <div id="start" class="overlay">
+    <h1>MINICRAFT</h1>
+    <h2>Etapa 3 de 6 — Herramientas y Supervivencia</h2>
+    <p class="tip">Tala árboles, fabrica picos y espadas en 🛠️, mina carbón y hierro en las cuevas, funde lingotes en el horno.<br/>De noche salen zombis: construye un refugio y coloca antorchas.<br/>Come carne para recuperar hambre.</p>
+    <button id="btn-play" class="btn">JUGAR</button>
   </div>
 
   <div id="death" class="overlay" style="display:none">
@@ -46,6 +53,7 @@
 
   <div id="fatal"></div>
 
+  <audio id="theme" src="sound/theme.wav" loop preload="auto"></audio>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

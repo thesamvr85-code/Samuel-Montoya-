@@ -1,24 +1,26 @@
 import * as THREE from 'three';
-import { BLOCK, BLOCKS, HOTBAR, UNBREAKABLE } from './blocks.js';
+import { BLOCK, BLOCKS, TOOLS, FOOD, nameOf, iconOf, colorOf, UNBREAKABLE } from './blocks.js';
+import { RECIPES, SMELTING, canCraft, doCraft, canSmelt, doSmelt } from './crafting.js';
 import { World } from './world.js';
 import { Sky } from './sky.js';
 import { Audio } from './audio.js';
+import { Mobs } from './entities.js';
 
-const STAGE_SECONDS = 600;
 const WALK = 4.317;
 const GRAVITY = 32;
 const JUMP_V = 9.0;
 const TERMINAL = -40;
 const MAX_HEALTH = 20;
+const MAX_HUNGER = 20;
 
 const state = {
   playing: false,
-  finished: false,
   dead: false,
-  time: 0,
+  time: 150,
   broken: 0,
   placed: 0,
   selected: 0,
+  hotbar: [BLOCK.DIRT, BLOCK.STONE, BLOCK.WOOD, BLOCK.PLANKS],
   inventory: {},
   yaw: 0,
   pitch: 0,
@@ -26,10 +28,19 @@ const state = {
   peakY: 0,
   stepTimer: 0,
   health: MAX_HEALTH,
+  hunger: MAX_HUNGER,
+  hungerTimer: 0,
+  regenTimer: 0,
+  starveTimer: 0,
+  mining: null,
+  mineT: 0,
   vel: new THREE.Vector3()
 };
 
-HOTBAR.forEach(b => { state.inventory[b] = 10; });
+state.inventory[BLOCK.DIRT] = 16;
+state.inventory[BLOCK.PLANKS] = 8;
+state.inventory[BLOCK.TORCH] = 0;
+delete state.inventory[BLOCK.TORCH];
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -46,6 +57,7 @@ const blockMaterials = world.group.children.map(m => m.material);
 
 const sky = new Sky(scene);
 const sfx = new Audio();
+const mobs = new Mobs(scene, world);
 
 const highlight = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002, 1.002, 1.002)),
@@ -69,9 +81,10 @@ window.addEventListener('keydown', e => { keys[e.code] = true; });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 window.addEventListener('mousedown', e => {
   if (!state.playing || state.dead) return;
-  if (e.button === 0) tryBreak();
-  if (e.button === 2) tryPlace();
+  if (e.button === 0) tapAction();
+  if (e.button === 2) startMining();
 });
+window.addEventListener('mouseup', e => { if (e.button === 2) stopMining(); });
 window.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('mousemove', e => {
   if (!state.playing || document.pointerLockElement !== canvas) return;
@@ -85,6 +98,29 @@ canvas.addEventListener('click', () => {
 
 function clampPitch() {
   state.pitch = Math.max(-1.5, Math.min(1.5, state.pitch));
+}
+
+function selectedId() {
+  return state.hotbar[state.selected];
+}
+
+function addItem(id, n) {
+  state.inventory[id] = (state.inventory[id] || 0) + n;
+  if (!state.hotbar.includes(id) && state.hotbar.length < 9) state.hotbar.push(id);
+  renderHotbar();
+}
+
+function takeItem(id, n) {
+  state.inventory[id] = (state.inventory[id] || 0) - n;
+  if (state.inventory[id] <= 0) {
+    delete state.inventory[id];
+    if (!TOOLS[id] && state.hotbar.includes(id)) {
+      const i = state.hotbar.indexOf(id);
+      state.hotbar.splice(i, 1);
+      if (state.selected >= state.hotbar.length) state.selected = Math.max(0, state.hotbar.length - 1);
+    }
+  }
+  renderHotbar();
 }
 
 function blockUnder() {
@@ -115,10 +151,7 @@ function physics(dt) {
   mz += joy.y;
   const mag = Math.hypot(mx, mz);
   const len = Math.min(1, mag);
-  if (mag > 0) {
-    mx /= mag;
-    mz /= mag;
-  }
+  if (mag > 0) { mx /= mag; mz /= mag; }
   const sin = Math.sin(state.yaw);
   const cos = Math.cos(state.yaw);
   const vx = (mx * cos - mz * sin) * WALK * len;
@@ -130,7 +163,6 @@ function physics(dt) {
     sfx.jump();
   }
   state.vel.y = Math.max(TERMINAL, state.vel.y - GRAVITY * dt);
-
   if (!state.onGround) state.peakY = Math.max(state.peakY, player.y);
 
   let ny = player.y + state.vel.y * dt;
@@ -163,6 +195,29 @@ function physics(dt) {
   let nz = player.z + vz * dt;
   if (!collides(player.x, player.y, nz)) player.z = nz;
 
+  const drain = speed > 0.5 ? 1 : 0.25;
+  state.hungerTimer += dt * drain;
+  if (state.hungerTimer > 28) {
+    state.hungerTimer = 0;
+    if (state.hunger > 0) state.hunger--;
+    renderHunger();
+  }
+  if (state.hunger >= 18 && state.health < MAX_HEALTH) {
+    state.regenTimer += dt;
+    if (state.regenTimer > 5) {
+      state.regenTimer = 0;
+      state.health = Math.min(MAX_HEALTH, state.health + 1);
+      renderHearts();
+    }
+  }
+  if (state.hunger <= 0) {
+    state.starveTimer += dt;
+    if (state.starveTimer > 4) {
+      state.starveTimer = 0;
+      damage(1);
+    }
+  }
+
   if (player.y < -14) respawn(false);
 }
 
@@ -177,6 +232,7 @@ function land() {
 }
 
 function damage(halfHearts) {
+  if (state.dead) return;
   state.health = Math.max(0, state.health - halfHearts);
   sfx.hurt();
   renderHearts();
@@ -188,11 +244,13 @@ function damage(halfHearts) {
 
 function die() {
   state.dead = true;
+  stopMining();
   document.getElementById('death').style.display = 'flex';
 }
 
 function respawn(hideDeath) {
   state.health = MAX_HEALTH;
+  state.hunger = MAX_HUNGER;
   state.dead = false;
   if (hideDeath) document.getElementById('death').style.display = 'none';
   const top = world.columnTop(0, 0);
@@ -202,6 +260,7 @@ function respawn(hideDeath) {
   state.vel.set(0, 0, 0);
   state.peakY = player.y;
   renderHearts();
+  renderHunger();
 }
 
 function cameraUpdate() {
@@ -217,46 +276,128 @@ function eyeRay() {
   return world.raycast(camera.position, dirVec, 6);
 }
 
-function tryBreak() {
-  const hit = eyeRay();
-  if (!hit) return;
-  if (UNBREAKABLE.has(hit.block)) {
-    sfx.burst('stone', 0.3, 0.4);
-    return;
-  }
-  const id = hit.block;
+function toolFor(info) {
+  const id = selectedId();
+  const tool = TOOLS[id];
+  if (!tool) return { match: false, speed: 1, canDrop: !info.needsTool };
+  if (tool.kind === info.tool) return { match: true, speed: tool.speed, canDrop: true };
+  if (tool.kind === 'sword' && !info.needsTool) return { match: false, speed: 1.5, canDrop: !info.needsTool };
+  return { match: false, speed: 1, canDrop: !info.needsTool };
+}
+
+function startMining() {
+  state.mining = 'start';
+}
+
+function stopMining() {
+  state.mining = null;
+  state.mineT = 0;
+  document.getElementById('break-bar').style.width = '0';
+}
+
+function finishBreak(hit) {
+  const info = BLOCKS[hit.block];
   world.set(hit.x, hit.y, hit.z, BLOCK.AIR);
   world.buildMeshes(scene);
   state.broken++;
-  state.inventory[id] = (state.inventory[id] || 0) + 1;
-  if (!HOTBAR.includes(id) && HOTBAR.length < 6) HOTBAR.push(id);
-  sfx.breakBlock(BLOCKS[id].sound);
-  renderHotbar();
+  sfx.breakBlock(info.sound);
+  if (info.drop) addItem(info.drop, 1);
   updateCounters();
 }
 
-function tryPlace() {
+function miningUpdate(dt) {
+  if (!state.mining || state.dead) {
+    if (!state.mining) document.getElementById('break-bar').style.width = '0';
+    return;
+  }
+  const hit = eyeRay();
+  if (!hit || UNBREAKABLE.has(hit.block)) {
+    state.mineT = 0;
+    document.getElementById('break-bar').style.width = '0';
+    return;
+  }
+  const key = hit.x + ',' + hit.y + ',' + hit.z;
+  if (state.mining !== key) {
+    state.mining = key;
+    state.mineT = 0;
+  }
+  const info = BLOCKS[hit.block];
+  const t = toolFor(info);
+  const time = info.needsTool && !t.match ? info.hardness * 1.5 : info.hardness / t.speed;
+  state.mineT += dt;
+  const p = Math.min(1, state.mineT / time);
+  document.getElementById('break-bar').style.width = (p * 60) + 'px';
+  if (Math.random() < dt * 6) sfx.step(info.sound);
+  if (p >= 1) {
+    if (t.canDrop) {
+      finishBreak(hit);
+    } else {
+      world.set(hit.x, hit.y, hit.z, BLOCK.AIR);
+      world.buildMeshes(scene);
+      sfx.breakBlock(info.sound);
+    }
+    stopMining();
+  }
+}
+
+const dirV = new THREE.Vector3();
+function tapAction() {
+  camera.getWorldDirection(dirV);
+  const mob = mobs.raycastMob(camera.position, dirV, 4);
+  if (mob) {
+    const id = selectedId();
+    const dmg = TOOLS[id] ? TOOLS[id].damage : 1;
+    mob.hurt(dmg, world);
+    sfx.burst('wood', 0.5, 0.4);
+    if (mob.health <= 0 && mob.kind === 'pig') {
+      addItem(117, 1 + (Math.random() < 0.5 ? 1 : 0));
+    }
+    return;
+  }
   const hit = eyeRay();
   if (!hit) return;
+  if (hit.block === BLOCK.FURNACE) {
+    openFurnace();
+    return;
+  }
+  placeBlock(hit);
+}
+
+function placeBlock(hit) {
+  const id = selectedId();
+  if (!id) return;
+  if (FOOD[id]) {
+    eat();
+    return;
+  }
+  if (id >= 100) return;
   const bx = hit.x + hit.face[0];
   const by = hit.y + hit.face[1];
   const bz = hit.z + hit.face[2];
   const cur = world.get(bx, by, bz);
   if (cur !== BLOCK.AIR && cur !== BLOCK.WATER) return;
   if (world.intersectsPlayer(bx, by, bz, player)) return;
-  const id = HOTBAR[state.selected];
   if (!state.inventory[id]) return;
-  state.inventory[id]--;
+  takeItem(id, 1);
   world.set(bx, by, bz, id);
   world.buildMeshes(scene);
   state.placed++;
   sfx.placeBlock(BLOCKS[id].sound);
-  renderHotbar();
   updateCounters();
 }
 
+function eat() {
+  const id = selectedId();
+  const f = FOOD[id];
+  if (!f || state.hunger >= MAX_HUNGER) return;
+  state.hunger = Math.min(MAX_HUNGER, state.hunger + f.heal);
+  takeItem(id, 1);
+  sfx.burst('soft', 0.6, 0.7);
+  renderHunger();
+}
+
 const joy = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
-const look = { id: null, lx: 0, ly: 0, sx: 0, sy: 0, moved: false, t0: 0, timer: null };
+const look = { id: null, lx: 0, ly: 0, sx: 0, sy: 0, moved: false, t0: 0, mining: false };
 let jumpHeld = false;
 
 function bindTouch(el, handlers) {
@@ -321,13 +462,7 @@ bindTouch(document.getElementById('look-zone'), {
     look.sy = t.clientY;
     look.moved = false;
     look.t0 = performance.now();
-    look.timer = setTimeout(() => {
-      if (!look.moved && look.id !== null) {
-        tryBreak();
-        look.timer = null;
-        look.id = null;
-      }
-    }, 450);
+    look.mining = false;
   },
   move(t) {
     if (t.identifier !== look.id) return;
@@ -335,22 +470,33 @@ bindTouch(document.getElementById('look-zone'), {
     const dy = t.clientY - look.ly;
     look.lx = t.clientX;
     look.ly = t.clientY;
-    if (Math.hypot(t.clientX - look.sx, t.clientY - look.sy) > 12) {
-      look.moved = true;
-      if (look.timer) { clearTimeout(look.timer); look.timer = null; }
-    }
+    if (Math.hypot(t.clientX - look.sx, t.clientY - look.sy) > 14) look.moved = true;
     state.yaw -= dx * 0.005;
     state.pitch -= dy * 0.005;
     clampPitch();
   },
   end(t) {
     if (t.identifier !== look.id) return;
-    const quick = performance.now() - look.t0 < 300;
-    if (!look.moved && quick) tryPlace();
-    if (look.timer) { clearTimeout(look.timer); look.timer = null; }
+    const held = performance.now() - look.t0;
+    const quick = held < 300 && !look.moved;
+    if (look.mining) {
+      stopMining();
+    } else if (quick) {
+      tapAction();
+    }
     look.id = null;
   }
 });
+
+setInterval(() => {
+  if (!state.playing || state.dead) return;
+  if (look.id !== null && !look.moved && performance.now() - look.t0 >= 350) {
+    if (!look.mining) {
+      look.mining = true;
+      startMining();
+    }
+  }
+}, 60);
 
 const jumpBtn = document.getElementById('btn-jump');
 jumpBtn.addEventListener('touchstart', e => { e.preventDefault(); jumpHeld = true; }, { passive: false });
@@ -359,11 +505,15 @@ jumpBtn.addEventListener('touchend', e => { e.preventDefault(); jumpHeld = false
 function renderHotbar() {
   const bar = document.getElementById('hotbar');
   bar.innerHTML = '';
-  HOTBAR.forEach((id, i) => {
+  state.hotbar.forEach((id, i) => {
     const slot = document.createElement('div');
     slot.className = 'slot' + (i === state.selected ? ' sel' : '');
-    const c = '#' + BLOCKS[id].color.toString(16).padStart(6, '0');
-    slot.innerHTML = '<div class="cube" style="background:' + c + '"></div><span class="cnt">' + (state.inventory[id] || 0) + '</span><span class="lbl">' + BLOCKS[id].name + '</span>';
+    const icon = iconOf(id);
+    const cnt = state.inventory[id] || 0;
+    const inner = icon
+      ? '<div class="emoji">' + icon + '</div>'
+      : '<div class="cube" style="background:#' + colorOf(id).toString(16).padStart(6, '0') + '"></div>';
+    slot.innerHTML = inner + (TOOLS[id] ? '' : '<span class="cnt">' + cnt + '</span>') + '<span class="lbl">' + nameOf(id) + '</span>';
     slot.addEventListener('click', () => {
       state.selected = i;
       renderHotbar();
@@ -382,20 +532,91 @@ function renderHearts() {
   el.innerHTML = html;
 }
 
+function renderHunger() {
+  const el = document.getElementById('hunger');
+  let html = '';
+  for (let i = 0; i < 10; i++) {
+    const v = state.hunger - i * 2;
+    html += '<span class="heart ' + (v >= 2 ? 'full' : v === 1 ? 'half' : 'empty') + '">\ud83c\udf57</span>';
+  }
+  el.innerHTML = html;
+}
+
 function updateCounters() {
   document.getElementById('stat-broken').textContent = state.broken;
   document.getElementById('stat-placed').textContent = state.placed;
 }
 
+function renderCraft() {
+  const list = document.getElementById('craft-list');
+  list.innerHTML = '';
+  for (const r of RECIPES) {
+    const ok = canCraft(state.inventory, r);
+    const row = document.createElement('div');
+    row.className = 'recipe' + (ok ? '' : ' off');
+    const req = r.need.map(([id, n]) => n + '× ' + nameOf(id)).join(' + ');
+    row.innerHTML = '<span class="r-name">' + (iconOf(r.out) || '🧱') + ' ' + r.label + (r.qty > 1 ? ' ×' + r.qty : '') + '</span><span class="r-req">' + req + '</span>';
+    const btn = document.createElement('button');
+    btn.textContent = 'Crear';
+    btn.disabled = !ok;
+    btn.addEventListener('click', () => {
+      if (doCraft(state.inventory, r)) {
+        sfx.burst('wood', 0.7, 0.6);
+        renderHotbar();
+        renderCraft();
+      }
+    });
+    row.appendChild(btn);
+    list.appendChild(row);
+  }
+}
+
+function renderFurnace() {
+  const list = document.getElementById('furnace-list');
+  list.innerHTML = '';
+  for (const s of SMELTING) {
+    const ok = canSmelt(state.inventory, s);
+    const row = document.createElement('div');
+    row.className = 'recipe' + (ok ? '' : ' off');
+    row.innerHTML = '<span class="r-name">' + (iconOf(s.out) || '🧱') + ' ' + s.label + '</span><span class="r-req">' + s.need[1] + '× ' + nameOf(s.need[0]) + ' + ' + s.fuel[1] + '× ' + nameOf(s.fuel[0]) + '</span>';
+    const btn = document.createElement('button');
+    btn.textContent = 'Fundir';
+    btn.disabled = !ok;
+    btn.addEventListener('click', () => {
+      if (doSmelt(state.inventory, s)) {
+        sfx.burst('stone', 0.7, 0.8);
+        renderHotbar();
+        renderFurnace();
+      }
+    });
+    row.appendChild(btn);
+    list.appendChild(row);
+  }
+}
+
+function openCraft() {
+  renderCraft();
+  document.getElementById('craft-panel').style.display = 'flex';
+}
+
+function openFurnace() {
+  renderFurnace();
+  document.getElementById('furnace-panel').style.display = 'flex';
+}
+
+document.getElementById('btn-craft').addEventListener('click', openCraft);
+document.getElementById('craft-close').addEventListener('click', () => {
+  document.getElementById('craft-panel').style.display = 'none';
+});
+document.getElementById('furnace-close').addEventListener('click', () => {
+  document.getElementById('furnace-panel').style.display = 'none';
+});
+
 function clockText(sec) {
-  const total = ((sec + 150) % 600 + 600) % 600;
+  const total = ((sec % 600) + 600) % 600;
   const h = Math.floor(total / 25 + 6) % 24;
   const m = Math.floor((total % 25) / 25 * 60);
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-}
-
-function fmt(s) {
-  return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 }
 
 let last = performance.now();
@@ -405,6 +626,7 @@ function loop(now) {
   last = now;
   if (state.playing) {
     if (!state.dead) physics(dt);
+    miningUpdate(dt);
     cameraUpdate();
     const hit = state.dead ? null : eyeRay();
     if (hit) {
@@ -413,21 +635,13 @@ function loop(now) {
     } else {
       highlight.visible = false;
     }
-    sky.update(scene, camera.position, state.time + 150, blockMaterials);
+    const nightF = sky.update(scene, camera.position, state.time, blockMaterials);
     if (!state.dead) {
       state.time += dt;
+      mobs.update(dt, player, nightF > 0.5, dmg => damage(dmg));
       document.getElementById('timer').textContent = clockText(state.time);
-      const remain = STAGE_SECONDS - state.time;
-      document.getElementById('goal').textContent = remain > 0
-        ? 'Etapa 2: sobrevive ' + fmt(Math.max(0, remain)) + ' más'
-        : 'Etapa 2 completada';
-      if (state.time >= STAGE_SECONDS && !state.finished) {
-        state.finished = true;
-        sfx.win();
-        document.getElementById('win-stats').textContent =
-          'Rotos: ' + state.broken + ' · Colocados: ' + state.placed + ' · Vida: ' + (state.health / 2) + ' corazones';
-        document.getElementById('win').style.display = 'flex';
-      }
+    } else {
+      mobs.update(dt, player, nightF > 0.5, () => {});
     }
   }
   renderer.render(scene, camera);
@@ -436,59 +650,52 @@ requestAnimationFrame(loop);
 
 document.getElementById('btn-play').addEventListener('click', () => {
   sfx.init();
+  const theme = document.getElementById('theme');
+  if (theme) theme.play().catch(() => {});
   document.getElementById('start').style.display = 'none';
   document.getElementById('hud').style.display = 'block';
   state.playing = true;
-  respawn(true);
-});
-
-document.getElementById('btn-continue').addEventListener('click', () => {
-  document.getElementById('win').style.display = 'none';
-});
-
-document.getElementById('btn-menu').addEventListener('click', () => {
-  document.getElementById('win').style.display = 'none';
-  document.getElementById('hud').style.display = 'none';
-  document.getElementById('start').style.display = 'flex';
-  state.playing = false;
-  state.finished = false;
-  state.dead = false;
-  state.time = 0;
-  state.broken = 0;
-  state.placed = 0;
-  state.health = MAX_HEALTH;
-  HOTBAR.forEach(b => { state.inventory[b] = 10; });
-  renderHotbar();
-  renderHearts();
-  updateCounters();
+  respawn(false);
+  mobs.spawnInitialPigs();
 });
 
 document.getElementById('btn-respawn').addEventListener('click', () => {
   respawn(true);
 });
 
-document.getElementById('btn-menu-death').addEventListener('click', () => {
+function backToMenu() {
   document.getElementById('death').style.display = 'none';
   document.getElementById('hud').style.display = 'none';
   document.getElementById('start').style.display = 'flex';
   state.playing = false;
-  state.finished = false;
   state.dead = false;
-  state.time = 0;
+  state.time = 150;
   state.broken = 0;
   state.placed = 0;
   state.health = MAX_HEALTH;
-  HOTBAR.forEach(b => { state.inventory[b] = 10; });
+  state.hunger = MAX_HUNGER;
+  state.inventory = {};
+  state.hotbar = [BLOCK.DIRT, BLOCK.STONE, BLOCK.WOOD, BLOCK.PLANKS];
+  state.inventory[BLOCK.DIRT] = 16;
+  state.inventory[BLOCK.PLANKS] = 8;
+  state.selected = 0;
+  for (const m of [...mobs.list]) mobs.remove(m);
+  const theme = document.getElementById('theme');
+  if (theme) theme.pause();
   renderHotbar();
   renderHearts();
+  renderHunger();
   updateCounters();
-});
+}
+
+document.getElementById('btn-menu-death').addEventListener('click', backToMenu);
 
 renderHotbar();
 renderHearts();
+renderHunger();
 updateCounters();
 cameraUpdate();
-sky.update(scene, camera.position, 150, blockMaterials);
+sky.update(scene, camera.position, state.time, blockMaterials);
 
 window.addEventListener('error', e => {
   const f = document.getElementById('fatal');
