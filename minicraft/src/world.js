@@ -56,6 +56,7 @@ export class World {
           let id = BLOCK.STONE;
           if (y === h) id = beach || water ? BLOCK.SAND : BLOCK.GRASS;
           else if (y >= h - 2) id = beach ? BLOCK.SAND : BLOCK.DIRT;
+          if (y === 0) id = BLOCK.BEDROCK;
           this.set(x, y, z, id);
         }
         if (water) for (let y = 1; y <= 2; y++) this.set(x, y, z, BLOCK.WATER);
