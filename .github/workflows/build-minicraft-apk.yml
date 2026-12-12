@@ -11,6 +11,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: minicraft
@@ -58,3 +60,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: minicraft/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish direct APK download
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: minicraft/android/app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          if gh release view minicraft-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload minicraft-latest "$APK" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create minicraft-latest "$APK" --repo "$GITHUB_REPOSITORY" --title "MiniCraft — APK directo" --notes "Descarga el archivo .apk en tu telefono e instalalo directamente, sin ZIP."
+          fi
