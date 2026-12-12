@@ -1,0 +1,8 @@
+{
+  "appId": "com.samuelestudio.minicraft",
+  "appName": "MiniCraft",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}

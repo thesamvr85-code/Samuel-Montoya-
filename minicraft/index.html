@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MiniCraft — Etapa 1</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div id="crosshair"></div>
+    <div id="timer">0:00</div>
+    <div id="stats">🪓 <span id="stat-broken">0</span> · 🧱 <span id="stat-placed">0</span></div>
+    <div id="joy-zone"></div>
+    <div id="look-zone"></div>
+    <div id="joy-base"><div id="joy-knob"></div></div>
+    <button id="btn-jump">SALTAR</button>
+    <div id="hotbar"></div>
+  </div>
+
+  <div id="start" class="overlay">
+    <h1>MINICRAFT</h1>
+    <h2>Etapa 1 de 6 — El Primer Minuto</h2>
+    <p class="tip">Joystick izquierdo para moverte · desliza a la derecha para mirar · toca para colocar bloque · mantén presionado para romper.<br/><br/>Objetivo: sobrevive y construye tu primer minuto en la isla.</p>
+    <button id="btn-play" class="btn">JUGAR</button>
+  </div>
+
+  <div id="win" class="overlay" style="display:none">
+    <h1>🏆 ¡PRIMER MINUTO SUPERADO!</h1>
+    <p id="win-stats"></p>
+    <button id="btn-continue" class="btn">SEGUIR JUGANDO</button>
+    <button id="btn-menu" class="btn ghost">VOLVER AL MENÚ</button>
+  </div>
+
+  <div id="fatal"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -16,3 +16,11 @@ lia-cloud/android/build/
 lia-cloud/android/local.properties
 lia-cloud/android/capacitor-cordova-android-plugins/
 lia-cloud/android/app/src/main/assets/public/
+minicraft/node_modules/
+minicraft/dist/
+minicraft/android/.gradle/
+minicraft/android/app/build/
+minicraft/android/build/
+minicraft/android/local.properties
+minicraft/android/capacitor-cordova-android-plugins/
+minicraft/android/app/src/main/assets/public/
