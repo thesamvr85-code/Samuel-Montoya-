@@ -58,6 +58,74 @@ const blockMaterials = world.group.children.map(m => m.material);
 const sky = new Sky(scene);
 const sfx = new Audio();
 const mobs = new Mobs(scene, world);
+mobs.hooks = {
+  hiss: () => sfx.hiss(),
+  explode: (x, y, z, r) => explode(x, y, z, r),
+  shoot: (x, y, z, tx, ty, tz) => mobs.shootArrow(x, y, z, tx, ty, tz),
+  bow: () => sfx.bow()
+};
+
+const TRACKS = ['sound/theme.wav', 'sound/sunrise.wav', 'sound/cave.wav', 'sound/battle.wav', 'sound/night.wav', 'sound/credits.wav'];
+let trackIdx = 0;
+const music = document.getElementById('theme');
+music.addEventListener('ended', () => {
+  if (!state.playing) return;
+  trackIdx = (trackIdx + 1) % TRACKS.length;
+  music.src = TRACKS[trackIdx];
+  music.play().catch(() => {});
+});
+
+let lastNightF = 0;
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function explode(cx, cy, cz, r) {
+  const H = world.half;
+  for (let x = Math.floor(cx - r); x <= Math.floor(cx + r); x++) {
+    for (let y = Math.max(1, Math.floor(cy - r)); y <= Math.floor(cy + r); y++) {
+      for (let z = Math.floor(cz - r); z <= Math.floor(cz + r); z++) {
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy, z + 0.5 - cz);
+        if (d > r) continue;
+        const b = world.get(x, y, z);
+        if (!b || b === BLOCK.BEDROCK || b === BLOCK.WATER) continue;
+        if (b === BLOCK.TNT) {
+          world.set(x, y, z, BLOCK.AIR);
+          setTimeout(() => explode(x + 0.5, y + 0.5, z + 0.5, 3), 300);
+          continue;
+        }
+        world.set(x, y, z, BLOCK.AIR);
+      }
+    }
+  }
+  world.buildMeshes(scene);
+  const d = Math.hypot(player.x - cx, player.y + 1 - cy, player.z - cz);
+  if (d < r + 2) damage(Math.ceil((r + 2 - d) * 3));
+  sfx.explosion();
+}
+
+function igniteTNT(hit) {
+  world.set(hit.x, hit.y, hit.z, BLOCK.AIR);
+  world.buildMeshes(scene);
+  sfx.fuse();
+  setTimeout(() => explode(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, 3), 1500);
+}
+
+function trySleep() {
+  if (lastNightF > 0.5) {
+    state.time = Math.ceil(state.time / 600) * 600;
+    state.health = MAX_HEALTH;
+    renderHearts();
+    toast('Amaneciste');
+  } else {
+    toast('Solo puedes dormir de noche');
+  }
+}
 
 const highlight = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002, 1.002, 1.002)),
@@ -349,15 +417,26 @@ function tapAction() {
     const dmg = TOOLS[id] ? TOOLS[id].damage : 1;
     mob.hurt(dmg, world);
     sfx.burst('wood', 0.5, 0.4);
+    if (mob.kind === 'sheep') sfx.baa();
     if (mob.health <= 0 && mob.kind === 'pig') {
       addItem(117, 1 + (Math.random() < 0.5 ? 1 : 0));
+    }
+    if (mob.health <= 0 && mob.kind === 'sheep') {
+      addItem(BLOCK.WOOL, 1 + (Math.random() < 0.5 ? 1 : 0));
     }
     return;
   }
   const hit = eyeRay();
-  if (!hit) return;
+  if (!hit) {
+    if (selectedId() === ITEM.BED) trySleep();
+    return;
+  }
   if (hit.block === BLOCK.FURNACE) {
     openFurnace();
+    return;
+  }
+  if (hit.block === BLOCK.TNT) {
+    igniteTNT(hit);
     return;
   }
   placeBlock(hit);
@@ -636,6 +715,7 @@ function loop(now) {
       highlight.visible = false;
     }
     const nightF = sky.update(scene, camera.position, state.time, blockMaterials);
+    lastNightF = nightF;
     if (!state.dead) {
       state.time += dt;
       mobs.update(dt, player, nightF > 0.5, dmg => damage(dmg));
@@ -650,8 +730,9 @@ requestAnimationFrame(loop);
 
 document.getElementById('btn-play').addEventListener('click', () => {
   sfx.init();
-  const theme = document.getElementById('theme');
-  if (theme) theme.play().catch(() => {});
+  trackIdx = 0;
+  music.src = TRACKS[0];
+  music.play().catch(() => {});
   document.getElementById('start').style.display = 'none';
   document.getElementById('hud').style.display = 'block';
   state.playing = true;
@@ -680,8 +761,7 @@ function backToMenu() {
   state.inventory[BLOCK.PLANKS] = 8;
   state.selected = 0;
   for (const m of [...mobs.list]) mobs.remove(m);
-  const theme = document.getElementById('theme');
-  if (theme) theme.pause();
+  music.pause();
   renderHotbar();
   renderHearts();
   renderHunger();

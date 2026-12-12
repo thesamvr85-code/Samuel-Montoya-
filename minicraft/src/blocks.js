@@ -13,7 +13,12 @@ export const BLOCK = {
   IRON_ORE: 11,
   FURNACE: 12,
   TORCH: 13,
-  GLOW: 14
+  GLOW: 14,
+  SNOW: 15,
+  TNT: 16,
+  GLASS: 17,
+  CACTUS: 18,
+  WOOL: 19
 };
 
 export const ITEM = {
@@ -35,7 +40,8 @@ export const ITEM = {
   I_SWORD: 116,
   PORK: 117,
   COOKED_PORK: 118,
-  TORCH_ITEM: 119
+  TORCH_ITEM: 119,
+  BED: 120
 };
 
 export const BLOCKS = {
@@ -52,7 +58,12 @@ export const BLOCKS = {
   [BLOCK.IRON_ORE]: { name: 'Hierro', sound: 'stone', hardness: 7, tool: 'pick', needsTool: true, drop: ITEM.RAW_IRON, tex: { top: 'iron_ore', side: 'iron_ore', bottom: 'iron_ore' } },
   [BLOCK.FURNACE]: { name: 'Horno', sound: 'stone', hardness: 5, tool: 'pick', needsTool: true, drop: BLOCK.FURNACE, tex: { top: 'stone', side: 'furnace', bottom: 'stone' } },
   [BLOCK.TORCH]: { name: 'Antorcha', sound: 'wood', hardness: 0.1, tool: null, drop: ITEM.TORCH_ITEM, tex: { top: 'torch', side: 'torch', bottom: 'torch' } },
-  [BLOCK.GLOW]: { name: 'Pantalla', sound: 'stone', hardness: 2, tool: 'pick', needsTool: true, drop: BLOCK.GLOW, tex: { top: 'glow', side: 'glow', bottom: 'glow' } }
+  [BLOCK.GLOW]: { name: 'Pantalla', sound: 'stone', hardness: 2, tool: 'pick', needsTool: true, drop: BLOCK.GLOW, tex: { top: 'glow', side: 'glow', bottom: 'glow' } },
+  [BLOCK.SNOW]: { name: 'Nieve', sound: 'soft', hardness: 0.6, tool: 'shovel', drop: BLOCK.SNOW, tex: { top: 'snow_top', side: 'snow_side', bottom: 'dirt' } },
+  [BLOCK.TNT]: { name: 'TNT', sound: 'soft', hardness: 0.3, tool: null, drop: BLOCK.TNT, tex: { top: 'tnt_top', side: 'tnt_side', bottom: 'tnt_top' } },
+  [BLOCK.GLASS]: { name: 'Vidrio', sound: 'stone', hardness: 0.4, tool: null, drop: 0, tex: { top: 'glass', side: 'glass', bottom: 'glass' } },
+  [BLOCK.CACTUS]: { name: 'Cactus', sound: 'wood', hardness: 0.5, tool: null, drop: BLOCK.CACTUS, tex: { top: 'cactus', side: 'cactus', bottom: 'cactus' } },
+  [BLOCK.WOOL]: { name: 'Lana', sound: 'soft', hardness: 0.8, tool: null, drop: BLOCK.WOOL, tex: { top: 'wool', side: 'wool', bottom: 'wool' } }
 };
 
 export const UNBREAKABLE = new Set([BLOCK.BEDROCK, BLOCK.WATER]);
@@ -82,7 +93,8 @@ export const ITEM_INFO = {
   [ITEM.COAL]: { name: 'Carbón', icon: '⚫' },
   [ITEM.RAW_IRON]: { name: 'Hierro crudo', icon: '🪨' },
   [ITEM.IRON_INGOT]: { name: 'Lingote', icon: '🔩' },
-  [ITEM.TORCH_ITEM]: { name: 'Antorcha', icon: '🔥' }
+  [ITEM.TORCH_ITEM]: { name: 'Antorcha', icon: '🔥' },
+  [ITEM.BED]: { name: 'Cama', icon: '🛏️' }
 };
 
 export function nameOf(id) {
@@ -101,7 +113,8 @@ export function colorOf(id) {
     [BLOCK.WOOD]: 0xa0522d, [BLOCK.LEAVES]: 0x3e8926, [BLOCK.WATER]: 0x3b6fd4,
     [BLOCK.SAND]: 0xe8d59a, [BLOCK.PLANKS]: 0xb08850, [BLOCK.BEDROCK]: 0x2b2b2b,
     [BLOCK.COAL_ORE]: 0x5a5a5a, [BLOCK.IRON_ORE]: 0xc49a72, [BLOCK.FURNACE]: 0x7a7a7a,
-    [BLOCK.TORCH]: 0xffd700, [BLOCK.GLOW]: 0x00e5e5
+    [BLOCK.TORCH]: 0xffd700, [BLOCK.GLOW]: 0x00e5e5, [BLOCK.SNOW]: 0xf4f8fb,
+    [BLOCK.TNT]: 0xc62828, [BLOCK.GLASS]: 0xd2f0fa, [BLOCK.CACTUS]: 0x2f7d32, [BLOCK.WOOL]: 0xe8e8e8
   };
   return colors[id] || 0xffffff;
 }

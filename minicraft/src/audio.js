@@ -78,6 +78,86 @@ export class Audio {
     o.stop(t + 0.26);
   }
 
+  explosion() {
+    if (!this.ctx) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    const t = this.ctx.currentTime;
+    f.frequency.setValueAtTime(900, t);
+    f.frequency.exponentialRampToValueAtTime(60, t + 0.7);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(1.0, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+    src.connect(f);
+    f.connect(g);
+    g.connect(this.ctx.destination);
+    src.start(t);
+    src.stop(t + 0.85);
+  }
+
+  hiss() {
+    if (!this.ctx) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'highpass';
+    const t = this.ctx.currentTime;
+    f.frequency.setValueAtTime(1500, t);
+    f.frequency.exponentialRampToValueAtTime(6000, t + 1.2);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.35, t + 1.1);
+    g.gain.linearRampToValueAtTime(0.0001, t + 1.3);
+    src.connect(f);
+    f.connect(g);
+    g.connect(this.ctx.destination);
+    src.start(t);
+    src.stop(t + 1.35);
+  }
+
+  baa() {
+    if (!this.ctx) return;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const t = this.ctx.currentTime;
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(340, t);
+    o.frequency.setValueAtTime(300, t + 0.1);
+    o.frequency.setValueAtTime(340, t + 0.2);
+    o.frequency.setValueAtTime(290, t + 0.32);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.18, t + 0.05);
+    g.gain.setValueAtTime(0.18, t + 0.3);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+    o.connect(g);
+    g.connect(this.ctx.destination);
+    o.start(t);
+    o.stop(t + 0.5);
+  }
+
+  bow() {
+    if (!this.ctx) return;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const t = this.ctx.currentTime;
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(700, t);
+    o.frequency.exponentialRampToValueAtTime(200, t + 0.12);
+    g.gain.setValueAtTime(0.2, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    o.connect(g);
+    g.connect(this.ctx.destination);
+    o.start(t);
+    o.stop(t + 0.16);
+  }
+
+  fuse() {
+    this.burst('stone', 0.4, 0.5);
+  }
+
   win() {
     if (!this.ctx) return;
     const notes = [523, 659, 784, 1047];

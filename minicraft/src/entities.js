@@ -16,7 +16,9 @@ export class Mob {
     this.wanderTimer = 0;
     this.hurtTimer = 0;
     this.attackTimer = 0;
-    if (kind === 'pig') {
+    this.fuse = -1;
+    this.shootTimer = 0;
+    if (kind === 'pig' || kind === 'sheep') {
       this.health = 10;
       this.speed = 1.2;
       this.body = makeBoxMesh(0.9, 0.55, 0.55, 0xf0a0a8);
@@ -27,14 +29,42 @@ export class Mob {
       this.group.add(head);
       this.radius = 0.45;
       this.height = 0.9;
+    } else if (kind === 'sheep') {
+      this.health = 8;
+      this.speed = 1.0;
+      this.body = makeBoxMesh(0.85, 0.7, 0.6, 0xe8e8e8);
+      this.body.position.y = 0.6;
+      const head = makeBoxMesh(0.36, 0.36, 0.4, 0x3a3a3a);
+      head.position.set(0.58, 0.72, 0);
+      this.group.add(this.body);
+      this.group.add(head);
+      this.radius = 0.42;
+      this.height = 1.0;
+    } else if (kind === 'creeper') {
+      this.health = 16;
+      this.speed = 1.4;
+      this.body = makeBoxMesh(0.5, 1.1, 0.3, 0x4fae4f);
+      this.body.position.y = 1.0;
+      const head = makeBoxMesh(0.48, 0.48, 0.48, 0x5cc25c);
+      head.position.set(0, 1.75, 0);
+      const legs = makeBoxMesh(0.7, 0.45, 0.5, 0x3d8f3d);
+      legs.position.y = 0.22;
+      this.group.add(this.body);
+      this.group.add(head);
+      this.group.add(legs);
+      this.radius = 0.32;
+      this.height = 2;
     } else {
       this.health = 20;
       this.speed = 1.8;
-      this.body = makeBoxMesh(0.55, 1.1, 0.3, 0x3d8f3d);
+      const isSkeleton = kind === 'skeleton';
+      const bodyColor = isSkeleton ? 0xd8d8d8 : 0x3d8f3d;
+      const headColor = isSkeleton ? 0xe8e8e8 : 0x4aa04a;
+      this.body = makeBoxMesh(0.55, 1.1, 0.3, bodyColor);
       this.body.position.y = 1.05;
-      const head = makeBoxMesh(0.45, 0.45, 0.45, 0x4aa04a);
+      const head = makeBoxMesh(0.45, 0.45, 0.45, headColor);
       head.position.set(0, 1.8, 0);
-      const armL = makeBoxMesh(0.16, 0.7, 0.16, 0x3d8f3d);
+      const armL = makeBoxMesh(0.16, 0.7, 0.16, bodyColor);
       armL.position.set(-0.36, 1.15, 0.28);
       armL.rotation.x = -1.2;
       const armR = armL.clone();
@@ -61,17 +91,52 @@ export class Mob {
     return false;
   }
 
-  update(dt, world, player, isNight, onAttackPlayer) {
-    if (this.hurtTimer > 0) {
-      this.hurtTimer -= dt;
-      this.group.traverse(o => {
-        if (o.material) o.material.color.offsetHSL(0, 0, 0);
-      });
-    }
+  update(dt, world, player, isNight, onAttackPlayer, hooks) {
+    if (this.hurtTimer > 0) this.hurtTimer -= dt;
     let tx = 0;
     let tz = 0;
     let moving = false;
-    if (this.kind === 'zombie') {
+    if (this.kind === 'creeper') {
+      const dx = player.x - this.group.position.x;
+      const dz = player.z - this.group.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 2.2 && this.fuse < 0) {
+        this.fuse = 1.3;
+        if (hooks && hooks.hiss) hooks.hiss();
+      }
+      if (this.fuse >= 0) {
+        this.fuse -= dt;
+        const flash = Math.floor(this.fuse * 8) % 2 === 0;
+        this.group.traverse(o => {
+          if (o.material) o.material.color.setHex(flash ? 0xffffff : 0x4fae4f);
+        });
+        if (this.fuse <= 0) {
+          if (hooks && hooks.explode) hooks.explode(this.group.position.x, this.group.position.y + 1, this.group.position.z, 2.6);
+          this.health = 0;
+          return;
+        }
+        return;
+      }
+      if (dist < 18 && dist > 0.6) {
+        tx = dx / dist;
+        tz = dz / dist;
+        moving = true;
+      }
+    } else if (this.kind === 'skeleton') {
+      const dx = player.x - this.group.position.x;
+      const dz = player.z - this.group.position.z;
+      const dist = Math.hypot(dx, dz);
+      this.shootTimer -= dt;
+      if (dist < 14 && this.shootTimer <= 0) {
+        this.shootTimer = 2.2;
+        if (hooks && hooks.shoot) hooks.shoot(this.group.position.x, this.group.position.y + 1.5, this.group.position.z, player.x, player.y + 1.2, player.z);
+      }
+      if (dist < 18 && dist > 3) {
+        tx = dx / dist;
+        tz = dz / dist;
+        moving = true;
+      }
+    } else if (this.kind === 'zombie') {
       const dx = player.x - this.group.position.x;
       const dz = player.z - this.group.position.z;
       const dist = Math.hypot(dx, dz);
@@ -149,16 +214,26 @@ export class Mobs {
     this.scene = scene;
     this.world = world;
     this.list = [];
+    this.arrows = [];
     this.spawnTimer = 0;
+    this.hooks = {};
   }
 
   spawnInitialPigs() {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       const x = Math.floor((Math.random() - 0.5) * 24);
       const z = Math.floor((Math.random() - 0.5) * 24);
       const top = this.world.columnTop(x, z);
       if (this.world.get(x, top, z) === 1) {
         this.add(new Mob('pig', x + 0.5, top + 1.1, z + 0.5));
+      }
+    }
+    for (let i = 0; i < 2; i++) {
+      const x = Math.floor((Math.random() - 0.5) * 24);
+      const z = Math.floor((Math.random() - 0.5) * 24);
+      const top = this.world.columnTop(x, z);
+      if (this.world.get(x, top, z) === 1) {
+        this.add(new Mob('sheep', x + 0.5, top + 1.1, z + 0.5));
       }
     }
   }
@@ -178,41 +253,85 @@ export class Mobs {
     if (i >= 0) this.list.splice(i, 1);
   }
 
+  shootArrow(x, y, z, tx, ty, tz) {
+    const geo = new THREE.BoxGeometry(0.08, 0.08, 0.5);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xc8b896 }));
+    const pos = new THREE.Vector3(x, y, z);
+    const target = new THREE.Vector3(tx, ty, tz);
+    const vel = target.sub(pos).normalize().multiplyScalar(14);
+    mesh.position.copy(pos);
+    mesh.lookAt(pos.clone().add(vel));
+    this.scene.add(mesh);
+    this.arrows.push({ mesh, vel, life: 3 });
+    if (this.hooks.bow) this.hooks.bow();
+  }
+
+  updateArrows(dt, player, onHit) {
+    for (const a of [...this.arrows]) {
+      a.life -= dt;
+      a.vel.y -= 6 * dt;
+      a.mesh.position.addScaledVector(a.vel, dt);
+      const p = a.mesh.position;
+      if (Math.hypot(p.x - player.x, p.y - (player.y + 1), p.z - player.z) < 0.7) {
+        onHit(3);
+        a.life = 0;
+      } else if (this.world.solid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))) {
+        a.life = 0;
+      }
+      if (a.life <= 0) {
+        this.scene.remove(a.mesh);
+        a.mesh.geometry.dispose();
+        a.mesh.material.dispose();
+        this.arrows.splice(this.arrows.indexOf(a), 1);
+      }
+    }
+  }
+
   update(dt, player, isNight, onAttackPlayer) {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnTimer = 3;
-      const zombies = this.list.filter(m => m.kind === 'zombie').length;
-      const pigs = this.list.filter(m => m.kind === 'pig').length;
-      if (isNight && zombies < 5) {
-        const ang = Math.random() * Math.PI * 2;
-        const dist = 14 + Math.random() * 8;
-        const x = Math.floor(player.x + Math.cos(ang) * dist);
-        const z = Math.floor(player.z + Math.sin(ang) * dist);
-        const top = this.world.columnTop(x, z);
-        if (this.world.solid(x, top, z)) {
-          this.add(new Mob('zombie', x + 0.5, top + 1.1, z + 0.5));
-        }
+      const count = k => this.list.filter(m => m.kind === k).length;
+      if (isNight && count('zombie') < 4) {
+        this.trySpawn('zombie', player);
       }
-      if (!isNight && pigs < 4 && Math.random() < 0.3) {
+      if (isNight && count('creeper') < 2) {
+        this.trySpawn('creeper', player);
+      }
+      if (isNight && count('skeleton') < 2) {
+        this.trySpawn('skeleton', player);
+      }
+      if (!isNight && (count('pig') + count('sheep')) < 5 && Math.random() < 0.3) {
         const x = Math.floor((Math.random() - 0.5) * 26);
         const z = Math.floor((Math.random() - 0.5) * 26);
         const top = this.world.columnTop(x, z);
         if (this.world.get(x, top, z) === 1) {
-          this.add(new Mob('pig', x + 0.5, top + 1.1, z + 0.5));
+          this.add(new Mob(Math.random() < 0.5 ? 'pig' : 'sheep', x + 0.5, top + 1.1, z + 0.5));
         }
       }
     }
     if (!isNight) {
       for (const m of [...this.list]) {
-        if (m.kind === 'zombie' && Math.random() < dt * 0.25) {
+        if ((m.kind === 'zombie' || m.kind === 'skeleton') && Math.random() < dt * 0.25) {
           this.remove(m);
         }
       }
     }
     for (const m of [...this.list]) {
-      m.update(dt, this.world, player, isNight, onAttackPlayer);
+      m.update(dt, this.world, player, isNight, onAttackPlayer, this.hooks);
       if (m.health <= 0) this.remove(m);
+    }
+    this.updateArrows(dt, player, onAttackPlayer);
+  }
+
+  trySpawn(kind, player) {
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 14 + Math.random() * 8;
+    const x = Math.floor(player.x + Math.cos(ang) * dist);
+    const z = Math.floor(player.z + Math.sin(ang) * dist);
+    const top = this.world.columnTop(x, z);
+    if (this.world.solid(x, top, z)) {
+      this.add(new Mob(kind, x + 0.5, top + 1.1, z + 0.5));
     }
   }
 

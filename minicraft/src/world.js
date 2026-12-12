@@ -60,10 +60,16 @@ export class World {
         h = Math.max(1, Math.min(9, h));
         const beach = r > 15;
         const water = r > 18.5;
+        const biome = x < -7 ? 'snow' : x > 7 ? 'desert' : 'plains';
         for (let y = 0; y <= h; y++) {
           let id = BLOCK.STONE;
-          if (y === h) id = beach || water ? BLOCK.SAND : BLOCK.GRASS;
-          else if (y >= h - 2) id = beach ? BLOCK.SAND : BLOCK.DIRT;
+          if (y === h) {
+            if (water || beach) id = BLOCK.SAND;
+            else if (biome === 'snow') id = BLOCK.SNOW;
+            else if (biome === 'desert') id = BLOCK.SAND;
+            else id = BLOCK.GRASS;
+          }
+          else if (y >= h - 2) id = (beach || biome === 'desert') ? BLOCK.SAND : BLOCK.DIRT;
           if (y === 0) id = BLOCK.BEDROCK;
           else if (y > 0 && y < h - 2) {
             const cave = Math.sin(x * 0.28) * Math.cos(z * 0.24) * Math.sin(y * 0.55) + (hash3(x, y, z) - 0.5) * 0.55;
@@ -73,12 +79,16 @@ export class World {
           }
           this.set(x, y, z, id);
         }
+        if (biome === 'desert' && !water && r < 16 && hash3(x * 17, 0, z * 23) < 0.02) {
+          const ch = 2 + Math.floor(hash3(x, 1, z) * 2);
+          for (let y = h + 1; y <= h + ch; y++) this.set(x, y, z, BLOCK.CACTUS);
+        }
         if (water) for (let y = 1; y <= 2; y++) this.set(x, y, z, BLOCK.WATER);
       }
     }
     for (const [tx, tz] of TREES) {
       const base = this.columnTop(tx, tz);
-      if (base <= 0 || this.get(tx, base, tz) !== BLOCK.GRASS) continue;
+      if (base <= 0 || (this.get(tx, base, tz) !== BLOCK.GRASS && this.get(tx, base, tz) !== BLOCK.SNOW)) continue;
       for (let y = 1; y <= 3; y++) this.set(tx, base + y, tz, BLOCK.WOOD);
       for (let dx = -2; dx <= 2; dx++) {
         for (let dz = -2; dz <= 2; dz++) {
@@ -130,9 +140,12 @@ export class World {
             const n = this.get(x + face.dir[0], y + face.dir[1], z + face.dir[2]);
             let visible;
             if (id === BLOCK.WATER) visible = n === BLOCK.AIR;
-            else visible = n === BLOCK.AIR || n === BLOCK.WATER || n === BLOCK.TORCH;
+            else if (id === BLOCK.GLASS) visible = !this.opaque(n);
+            else visible = !this.opaque(n);
             if (!visible) continue;
-            const target = id === BLOCK.WATER ? this.faceSet(sets, 'water') : this.faceSet(sets, id);
+            const target = id === BLOCK.WATER ? this.faceSet(sets, 'water')
+              : id === BLOCK.GLASS ? this.faceSet(sets, 'glass')
+              : this.faceSet(sets, id);
             const [u0, v0, u1, v1] = uvRect(info.tex[face.tex]);
             const s = FACE_SHADE[face.shade];
             const idx = target.pos.length / 3;
@@ -149,6 +162,7 @@ export class World {
     }
     this.solidMat = new THREE.MeshBasicMaterial({ map: getAtlas(), vertexColors: true });
     this.waterMat = new THREE.MeshBasicMaterial({ map: getAtlas(), vertexColors: true, transparent: true, opacity: 0.72 });
+    this.glassMat = new THREE.MeshBasicMaterial({ map: getAtlas(), vertexColors: true, transparent: true });
     for (const [key, set] of sets) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(set.pos, 3));
@@ -156,7 +170,7 @@ export class World {
       geo.setAttribute('color', new THREE.Float32BufferAttribute(set.col, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(set.uv, 2));
       geo.setIndex(set.idx);
-      const mat = key === 'water' ? this.waterMat : this.solidMat;
+      const mat = key === 'water' ? this.waterMat : key === 'glass' ? this.glassMat : this.solidMat;
       this.group.add(new THREE.Mesh(geo, mat));
     }
     scene.add(this.group);
@@ -192,6 +206,10 @@ export class World {
       });
       target.idx.push(idx, idx + 1, idx + 2, idx, idx + 2, idx + 3);
     }
+  }
+
+  opaque(id) {
+    return id !== BLOCK.AIR && id !== BLOCK.WATER && id !== BLOCK.TORCH && id !== BLOCK.GLASS;
   }
 
   faceSet(map, id) {

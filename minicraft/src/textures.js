@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const TILE = 16;
-const COLS = 4;
+const COLS = 6;
 const ROWS = 4;
 
 function lcg(seed) {
@@ -165,6 +165,79 @@ const PAINTERS = {
     for (let i = 0; i < 25; i++) {
       c.fillStyle = rnd() > 0.5 ? '#00ffff' : '#00b8b8';
       c.fillRect(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 2, 2);
+    }
+  },
+  tnt_side(c, rnd) {
+    c.fillStyle = '#c62828';
+    c.fillRect(0, 0, 16, 16);
+    c.fillStyle = '#e53935';
+    for (let i = 0; i < 12; i++) c.fillRect(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 1, 1);
+    c.fillStyle = '#f5f5f5';
+    c.fillRect(0, 5, 16, 6);
+    c.fillStyle = '#1a1a1a';
+    c.fillRect(2, 6, 3, 4);
+    c.fillRect(7, 6, 3, 4);
+    c.fillRect(12, 6, 3, 4);
+  },
+  tnt_top(c, rnd) {
+    c.fillStyle = '#d94343';
+    c.fillRect(0, 0, 16, 16);
+    c.fillStyle = '#8f1d1d';
+    c.fillRect(4, 4, 8, 8);
+    c.fillStyle = '#3a2a1a';
+    c.fillRect(7, 7, 2, 2);
+  },
+  glass(c) {
+    c.clearRect(0, 0, 16, 16);
+    c.fillStyle = 'rgba(210,240,250,0.28)';
+    c.fillRect(0, 0, 16, 16);
+    c.fillStyle = 'rgba(255,255,255,0.85)';
+    c.fillRect(0, 0, 16, 1);
+    c.fillRect(0, 15, 16, 1);
+    c.fillRect(0, 0, 1, 16);
+    c.fillRect(15, 0, 1, 16);
+    c.fillStyle = 'rgba(255,255,255,0.5)';
+    c.fillRect(3, 3, 1, 5);
+    c.fillRect(4, 2, 1, 3);
+  },
+  snow_top(c, rnd) {
+    c.fillStyle = '#f4f8fb';
+    c.fillRect(0, 0, 16, 16);
+    for (let i = 0; i < 20; i++) {
+      c.fillStyle = rnd() > 0.5 ? '#e2ecf4' : '#ffffff';
+      c.fillRect(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 1, 1);
+    }
+  },
+  snow_side(c, rnd) {
+    c.fillStyle = '#8b5a2b';
+    c.fillRect(0, 0, 16, 16);
+    c.fillStyle = '#f4f8fb';
+    c.fillRect(0, 0, 16, 5);
+    for (let x = 0; x < 16; x++) {
+      if (rnd() > 0.6) c.fillRect(x, 5, 1, 1);
+    }
+    for (let i = 0; i < 18; i++) {
+      c.fillStyle = rnd() > 0.5 ? '#7a4c22' : '#9c6a38';
+      c.fillRect(Math.floor(rnd() * 16), 7 + Math.floor(rnd() * 9), 1, 1);
+    }
+  },
+  cactus(c, rnd) {
+    c.fillStyle = '#2f7d32';
+    c.fillRect(0, 0, 16, 16);
+    c.fillStyle = '#256528';
+    c.fillRect(0, 0, 2, 16);
+    c.fillRect(14, 0, 2, 16);
+    c.fillStyle = '#d8f0c8';
+    for (let i = 0; i < 7; i++) {
+      c.fillRect(3 + Math.floor(rnd() * 10), Math.floor(rnd() * 16), 1, 2);
+    }
+  },
+  wool(c, rnd) {
+    c.fillStyle = '#e8e8e8';
+    c.fillRect(0, 0, 16, 16);
+    for (let i = 0; i < 30; i++) {
+      c.fillStyle = rnd() > 0.5 ? '#dcdcdc' : '#f6f6f6';
+      c.fillRect(Math.floor(rnd() * 15), Math.floor(rnd() * 15), 2, 2);
     }
   }
 };
