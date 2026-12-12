@@ -65,7 +65,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-          APK: minicraft/android/app/build/outputs/apk/debug/app-debug.apk
+          APK: android/app/build/outputs/apk/debug/app-debug.apk
         run: |
           if gh release view minicraft-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload minicraft-latest "$APK" --clobber --repo "$GITHUB_REPOSITORY"
