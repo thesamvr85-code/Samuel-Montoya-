@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Doble — Animación</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div class="halftone"></div>
+    <div class="vignette"></div>
+
+    <section class="scene" data-scene="hook">
+      <div class="charBox a popIn" data-char="neutral"></div>
+      <h2 class="hook-text a up" style="animation-delay:.5s">¿Qué pasaría si cada día ganaras el doble que el día anterior?</h2>
+    </section>
+
+    <section class="scene" data-scene="firstDays">
+      <div class="pay a up" style="animation-delay:.3s">
+        <span class="dayLabel">DÍA 1</span>
+        <span class="amount"><span class="cur">$</span>50</span>
+      </div>
+      <div class="pay a up" style="animation-delay:2.2s">
+        <span class="dayLabel">DÍA 2</span>
+        <span class="amount"><span class="cur">$</span>100</span>
+      </div>
+      <div class="pay hot a up" style="animation-delay:4.1s">
+        <span class="dayLabel">DÍA 3</span>
+        <span class="amount"><span class="cur">$</span>200</span>
+      </div>
+      <div class="strip a up" style="animation-delay:5.8s">× 2 · × 2 · × 2 · × 2</div>
+    </section>
+
+    <section class="scene" data-scene="yearMontage">
+      <div class="montage">
+        <div id="montDay">DÍA 4</div>
+        <div id="montNum">$400</div>
+      </div>
+      <div class="strip a up" style="animation-delay:8.3s">DÍA 1 ─────────── DÍA 365</div>
+      <div id="stacks"></div>
+    </section>
+
+    <section class="scene" data-scene="yearTotal">
+      <div class="zerosWrap">
+        <span class="approx a up" style="animation-delay:.2s">≈</span>
+        <div class="bigNum a popIn" style="animation-delay:.4s">188</div>
+        <div class="zeros" id="zeros"></div>
+      </div>
+      <p class="sub a up" style="animation-delay:4.8s">Más dinero del que existe actualmente en todo el planeta.</p>
+      <div class="compare a up" style="animation-delay:6.4s">
+        <div class="pill">Todo el dinero del mundo ≈ <strong>10¹⁴ $</strong></div>
+        <div class="pill you">Tú ≈ <strong>10¹¹² $</strong></div>
+      </div>
+    </section>
+
+    <section class="scene" data-scene="twoYears">
+      <div class="calc a up" style="animation-delay:.3s">
+        <div class="screen" id="calcScreen">0</div>
+        <div class="keys">
+          <div class="key">7</div><div class="key">8</div><div class="key">9</div><div class="key op">÷</div>
+          <div class="key">4</div><div class="key">5</div><div class="key">6</div><div class="key op">×</div>
+          <div class="key">1</div><div class="key">2</div><div class="key">3</div><div class="key op">−</div>
+          <div class="key">0</div><div class="key">.</div><div class="key">=</div><div class="key op">+</div>
+        </div>
+      </div>
+      <p class="sub a up" style="animation-delay:5.2s">Podrías comprar países enteros. Varias veces.</p>
+      <div class="planets">
+        <div class="planet a popIn" style="animation-delay:5.7s">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#2E86DE"/><path d="M30 30 q14 -10 26 0 q10 8 22 2 q-6 14 -20 12 q-16 12 -30 2 q-6 -10 2 -16z" fill="#27AE60"/><path d="M55 62 q14 -4 20 6 q-10 12 -24 8 q-2 -10 4 -14z" fill="#27AE60"/></svg>
+          <span class="mult">×1</span>
+          <span class="price">$10²²¹</span>
+        </div>
+        <div class="planet a popIn" style="animation-delay:6.3s">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#2E86DE"/><path d="M30 30 q14 -10 26 0 q10 8 22 2 q-6 14 -20 12 q-16 12 -30 2 q-6 -10 2 -16z" fill="#27AE60"/><path d="M55 62 q14 -4 20 6 q-10 12 -24 8 q-2 -10 4 -14z" fill="#27AE60"/></svg>
+          <span class="mult">×2</span>
+          <span class="price">$10²²¹</span>
+        </div>
+        <div class="planet a popIn" style="animation-delay:6.9s">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#2E86DE"/><path d="M30 30 q14 -10 26 0 q10 8 22 2 q-6 14 -20 12 q-16 12 -30 2 q-6 -10 2 -16z" fill="#27AE60"/><path d="M55 62 q14 -4 20 6 q-10 12 -24 8 q-2 -10 4 -14z" fill="#27AE60"/></svg>
+          <span class="mult">×5</span>
+          <span class="price">$10²²¹</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene" data-scene="hundredYears">
+      <div class="tower">
+        <span class="base">10</span><sup id="expClimb">3</sup>
+      </div>
+      <p class="sub a up" style="animation-delay:5s">Más riqueza de la que la humanidad podría producir en mil generaciones.</p>
+      <div class="humans" id="humans"></div>
+    </section>
+
+    <section class="scene" data-scene="overwhelmed">
+      <div class="spot"></div>
+      <div class="coinMountains">
+        <svg viewBox="0 0 400 150" preserveAspectRatio="none">
+          <path d="M0 150 L85 40 L170 150 Z" fill="#B87333"/>
+          <path d="M120 150 L225 8 L330 150 Z" fill="#C98340"/>
+          <path d="M270 150 L335 62 L400 150 Z" fill="#A5661F"/>
+          <circle cx="120" cy="120" r="7" fill="#FFC93C"/>
+          <circle cx="250" cy="70" r="7" fill="#FFC93C"/>
+          <circle cx="205" cy="45" r="6" fill="#FFC93C"/>
+          <circle cx="320" cy="115" r="7" fill="#FFC93C"/>
+          <circle cx="90" cy="95" r="6" fill="#FFC93C"/>
+        </svg>
+      </div>
+      <div class="overChar charBox small" data-char="empty"></div>
+      <p class="sub a up" style="animation-delay:2.6s">¿Seguirías siendo tú…?</p>
+    </section>
+
+    <section class="scene" data-scene="final">
+      <div class="finalNum a up" style="animation-delay:.4s" id="finalNum"></div>
+      <p class="finalQ a up" style="animation-delay:3.2s">¿…o el dinero te habría convertido en otra cosa?</p>
+    </section>
+  </div>
+
+  <div id="captionBar"><span id="caption"></span></div>
+
+  <div id="controls">
+    <button id="btnPlay" title="Reproducir / Pausar">▶</button>
+    <button id="btnRestart" title="Reiniciar">⟲</button>
+    <button id="btnNarr" title="Narración">🔊</button>
+    <div id="progress"><div id="progressFill"></div></div>
+    <span id="timeLabel">0:00 / 1:07</span>
+    <span id="sceneLabel">ESCENA 0/8</span>
+    <button id="btnFull" title="Pantalla completa">⛶</button>
+  </div>
+
+  <div id="startOverlay">
+    <h1>EL DOBLE</h1>
+    <p>Una animación de 67 segundos sobre el interés compuesto llevado al absurdo. Con narración en español (opcional).</p>
+    <button id="playBtn">▶ REPRODUCIR</button>
+  </div>
+</div>
+<script src="js/scenes.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
