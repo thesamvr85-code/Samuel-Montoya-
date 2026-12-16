@@ -1,0 +1,9 @@
+{
+  "appId": "com.samuelestudio.wanvideo",
+  "appName": "Wan Video",
+  "webDir": "www",
+  "server": {
+    "url": "https://huggingface.co/spaces/Wan-AI/Wan-2.2-5B",
+    "allowNavigation": ["*.hf.space", "*.huggingface.co", "huggingface.co"]
+  }
+}
