@@ -1,0 +1,52 @@
+name: Build Lia Forge APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lia-forge/**'
+      - '.github/workflows/build-liaforge-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build PC (motor + juego + captura)
+        run: |
+          cd lia-forge
+          make all
+          ./lia shot tower_of_eon
+          ls -la tower_of_eon.bmp
+
+      - name: Build APK
+        run: |
+          cd lia-forge/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiaForge-debug-apk
+          path: lia-forge/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd lia-forge/android
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK"
+          gh release view liaforge-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create liaforge-latest --repo "$GITHUB_REPOSITORY" --title "Lia Forge APK" --notes "APK directo de Lia Forge (Tower of Eon) - arm64-v8a 64 bits"
+          gh release upload liaforge-latest "$APK" --clobber --repo "$GITHUB_REPOSITORY"

@@ -24,3 +24,5 @@ minicraft/android/build/
 minicraft/android/local.properties
 minicraft/android/capacitor-cordova-android-plugins/
 minicraft/android/app/src/main/assets/public/
+lia-forge/build/
+lia-forge/*.bmp

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -e
+ROOT="$(cd "$(dirname "$0")" && pwd)"; cd "$ROOT"
+cmd="$1"; shift || true
+case "$cmd" in
+  new)  [ -n "$1" ] || { echo "uso: lia new <nombre>"; exit 1; }
+        mkdir -p "games/$1"; sed "s/@NAME@/$1/g" tools/template.c > "games/$1/main.c"
+        echo "Juego creado: games/$1" ;;
+  build) if [ -n "$1" ]; then make "build/$1"; else make all; fi ;;
+  run)  [ -n "$1" ] || { echo "uso: lia run <nombre>"; exit 1; }
+        make "build/$1"; ./build/$1 "${@:2}" ;;
+  shot) [ -n "$1" ] || { echo "uso: lia shot <nombre>"; exit 1; }
+        make "build/$1"; ./build/$1 shot ;;
+  list) ls games ;;
+  *)    echo "LIA FORGE"; echo "  lia new <n> | lia build [n] | lia run <n> | lia shot <n> | lia list" ;;
+esac
