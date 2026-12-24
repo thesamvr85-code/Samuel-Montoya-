@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
     private Bitmap bmp;
     private volatile boolean running = false;
     private Thread gameThread;
-    private TextView hud, winText;
+    private TextView hud, winText, errText;
     private LinearLayout winPanel;
 
     @Override
@@ -112,12 +112,35 @@ public class MainActivity extends Activity {
         root.addView(winPanel, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        errText = new TextView(this);
+        errText.setTextColor(Color.rgb(255, 80, 80));
+        errText.setTypeface(Typeface.MONOSPACE);
+        errText.setTextSize(12);
+        errText.setPadding(dp(10), dp(10), dp(10), dp(10));
+        errText.setVisibility(View.GONE);
+        root.addView(errText, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER));
+
         setContentView(root);
 
-        LiaNative.init(size, size);
+        try {
+            if (!LiaNative.init(size, size)) {
+                showError("El motor C no pudo iniciar (lia_init fallo)");
+                return;
+            }
+        } catch (Throwable t) {
+            showError("Error al cargar la libreria nativa: " + t);
+            return;
+        }
         running = true;
         gameThread = new Thread(this::loop);
         gameThread.start();
+    }
+
+    private void showError(String msg) {
+        errText.setText("LIA FORGE error:\n" + msg);
+        errText.setVisibility(View.VISIBLE);
     }
 
     private int dp(int v) {
@@ -145,8 +168,14 @@ public class MainActivity extends Activity {
             last = now;
             if (dt > 0.25f) dt = 0.25f;
 
-            LiaNative.frame(dt);
-            LiaNative.toBitmap(bmp);
+            try {
+                LiaNative.frame(dt);
+                LiaNative.toBitmap(bmp);
+            } catch (Throwable t) {
+                running = false;
+                runOnUiThread(() -> showError("Error en el bucle del motor: " + t));
+                return;
+            }
             final boolean won = LiaNative.won();
 
             runOnUiThread(() -> {

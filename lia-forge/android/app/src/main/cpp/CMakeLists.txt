@@ -8,4 +8,6 @@ add_library(lia SHARED
 
 target_include_directories(lia PRIVATE ../../../../../engine/include)
 
+target_link_options(lia PRIVATE -Wl,-z,max-page-size=16384)
+
 target_link_libraries(lia log jnigraphics)

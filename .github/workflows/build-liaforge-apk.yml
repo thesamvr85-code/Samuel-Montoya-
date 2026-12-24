@@ -34,6 +34,14 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
+      - name: Verify 16 KB page alignment
+        run: |
+          RE=$(ls $ANDROID_HOME/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf | head -1)
+          find lia-forge/android/app/build -name liblia.so | while read so; do
+            echo "== $so"
+            "$RE" -lW "$so" | grep LOAD
+          done
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
