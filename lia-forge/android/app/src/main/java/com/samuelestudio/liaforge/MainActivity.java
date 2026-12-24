@@ -16,6 +16,7 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
 
     private static final int K_W = 1, K_A = 2, K_S = 3, K_D = 4, K_Q = 5, K_E = 6, K_R = 7;
+    private static final int SIZE = 480;
 
     private ImageView canvas;
     private Bitmap bmp;
@@ -23,13 +24,14 @@ public class MainActivity extends Activity {
     private Thread gameThread;
     private TextView hud, winText, errText;
     private LinearLayout winPanel;
+    private LiaNative liaNative;
+    private boolean nativeReady = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        int size = 480;
-        bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(18, 20, 26));
@@ -125,10 +127,12 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         try {
-            if (!LiaNative.init(size, size)) {
+            liaNative = new LiaNative();
+            if (!liaNative.init(SIZE, SIZE)) {
                 showError("El motor C no pudo iniciar (lia_init fallo)");
                 return;
             }
+            nativeReady = true;
         } catch (Throwable t) {
             showError("Error al cargar la libreria nativa: " + t);
             return;
@@ -156,8 +160,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(52), dp(52));
         lp.setMargins(dp(3), dp(3), dp(3), dp(3));
         b.setLayoutParams(lp);
-        b.setOnClickListener(v -> LiaNative.key(key));
+        b.setOnClickListener(v -> sendKey(key));
         return b;
+    }
+
+    private void sendKey(int key) {
+        if (nativeReady && liaNative != null) liaNative.key(key);
     }
 
     private void loop() {
@@ -169,14 +177,18 @@ public class MainActivity extends Activity {
             if (dt > 0.25f) dt = 0.25f;
 
             try {
-                LiaNative.frame(dt);
-                LiaNative.toBitmap(bmp);
+                liaNative.step(dt);
+                int[] pixels = liaNative.grab();
+                if (pixels == null || pixels.length != SIZE * SIZE) {
+                    throw new IllegalStateException("Framebuffer nativo incompleto");
+                }
+                bmp.setPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE);
             } catch (Throwable t) {
                 running = false;
                 runOnUiThread(() -> showError("Error en el bucle del motor: " + t));
                 return;
             }
-            final boolean won = LiaNative.won();
+            final boolean won = liaNative.won();
 
             runOnUiThread(() -> {
                 canvas.setImageBitmap(bmp);
@@ -197,11 +209,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         running = false;
-        try {
-            gameThread.join(1000);
-        } catch (InterruptedException ignored) {
+        if (gameThread != null) {
+            try {
+                gameThread.join(1000);
+            } catch (InterruptedException ignored) {
+            }
         }
-        LiaNative.shutdown();
+        if (nativeReady && liaNative != null) {
+            nativeReady = false;
+            try {
+                liaNative.shutdown();
+            } catch (Throwable ignored) {
+            }
+        }
         super.onDestroy();
     }
 }

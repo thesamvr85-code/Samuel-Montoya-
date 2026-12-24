@@ -2,15 +2,13 @@ package com.samuelestudio.liaforge;
 
 public final class LiaNative {
     static {
-        System.loadLibrary("lia");
+        System.loadLibrary("liaeon");
     }
 
-    public static native boolean init(int w, int h);
-    public static native void frame(float dt);
-    public static native void key(int k);
-    public static native boolean won();
-    public static native void toBitmap(android.graphics.Bitmap bmp);
-    public static native void shutdown();
-
-    private LiaNative() {}
+    public native boolean init(int w, int h);
+    public native void key(int code);
+    public native void step(float dt);
+    public native int[] grab();
+    public native boolean won();
+    public native void shutdown();
 }
