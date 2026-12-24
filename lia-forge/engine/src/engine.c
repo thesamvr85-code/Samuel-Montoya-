@@ -165,6 +165,7 @@ bool lia_save_bmp(LiaEngine *e,const char*p){
     for(int y=H-1;y>=0;y--){ for(int x=0;x<W;x++){ uint8_t*o=&fb[(y*W+x)*3]; uint8_t bgr[3]={o[2],o[1],o[0]}; fwrite(bgr,1,3,f); } fwrite(z,1,pad,f); }
     fclose(f); return true;
 }
+const uint8_t *lia_pixels(LiaEngine *e){ (void)e; return fb; }
 const uint8_t *lia_framebuffer(const LiaEngine *e){ (void)e; return fb; }
 
 /* ---- Input ---- */

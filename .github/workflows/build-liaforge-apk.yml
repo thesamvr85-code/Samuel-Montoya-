@@ -37,9 +37,18 @@ jobs:
       - name: Verify 16 KB page alignment
         run: |
           RE=$(ls $ANDROID_HOME/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf | head -1)
-          find lia-forge/android/app/build -name liblia.so | while read so; do
+          find lia-forge/android/app/build -name libliaeon.so | while read so; do
             echo "== $so"
             "$RE" -lW "$so" | grep LOAD
+          done
+
+      - name: Verify JNI exports
+        run: |
+          NM=$(ls $ANDROID_HOME/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm | head -1)
+          SO=$(find lia-forge/android/app/build -name libliaeon.so | head -1)
+          test -n "$SO"
+          for symbol in init key step grab shutdown; do
+            "$NM" -D "$SO" | grep "Java_com_samuelestudio_liaforge_LiaNative_${symbol}"
           done
 
       - name: Upload artifact

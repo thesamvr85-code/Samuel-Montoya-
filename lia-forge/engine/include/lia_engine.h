@@ -33,6 +33,7 @@ uint8_t lia_world_get(const LiaWorld *w, int x, int y, int z);
 void lia_render(LiaEngine *e, const LiaWorld *w, const LiaView *v);
 void lia_present(LiaEngine *e);                 /* vuelca a terminal ANSI */
 bool lia_save_bmp(LiaEngine *e, const char *p); /* captura a imagen BMP */
+const uint8_t *lia_pixels(LiaEngine *e);
 const uint8_t *lia_framebuffer(const LiaEngine *e); /* acceso directo al framebuffer RGB888 (JNI) */
 
 /* Input */
